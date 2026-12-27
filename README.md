@@ -4,9 +4,9 @@
 
 # Jisrcord
 
-**A light client mod for Discord Phoenix on Linux, written from scratch in Rust.**
+**A light client mod for Discord Phoenix on Windows and Linux, written from scratch in Rust.**
 
-![Platform](https://img.shields.io/badge/platform-linux%20x86--64-111) ![Discord](https://img.shields.io/badge/discord-phoenix-c8202f) ![License](https://img.shields.io/badge/license-GPL--3.0-2ea44f)
+![Platform](https://img.shields.io/badge/platform-windows%20%7C%20linux%20x86--64-111) ![Discord](https://img.shields.io/badge/discord-phoenix-c8202f) ![License](https://img.shields.io/badge/license-GPL--3.0-2ea44f)
 
 **English** · [العربية](README.ar.md)
 
@@ -30,7 +30,15 @@ Jisr (جسر, "bridge") starts Phoenix and sits between it and Discord as a loca
 
 ## Installation
 
-There is no release to download yet, so build it as described [below](#building). Once there is one, this installs it:
+### Windows
+
+1. Download [`jisr-installer.exe`](https://github.com/LNTR612/jisr-discordClient/releases/latest/download/jisr-installer.exe) and open it.
+2. Select your Discord Phoenix, or let it download one from Discord, and press **Install**.
+3. Quit Discord from its tray icon, then start **Jisr** from the desktop or the Start menu.
+
+The installer is not signed, so Windows may show a SmartScreen warning. The same program repairs and uninstalls Jisr, and keeps your plugins and settings. It needs no administrator rights.
+
+### Linux
 
 ```sh
 curl -fsSL https://github.com/LNTR612/jisr-discordClient/releases/latest/download/install.sh | sh
@@ -61,7 +69,7 @@ Everything is in Discord's settings under **Jisr Settings**. Commands work in an
 
 ## Your own plugins
 
-Put a `.js` file in `~/.config/jisr/plugins`, or add one by its GitHub link on the Plugins page. [PLUGINS.md](PLUGINS.md) explains how to write one.
+Put a `.js` file in `~/.config/jisr/plugins` (`%APPDATA%\Jisr\plugins` on Windows), or add one by its GitHub link on the Plugins page. [PLUGINS.md](PLUGINS.md) explains how to write one.
 
 A plugin can do only what its permissions say, and never sees your token. The `rest` permission lets it act as you, so turn on only plugins you trust.
 
@@ -73,15 +81,21 @@ You need Rust, Node.js 24 and a C compiler.
 git clone https://github.com/LNTR612/jisr-discordClient && cd jisr-discordClient
 git clone --depth 1 https://github.com/Equicord/Equicord ../Equicord
 npm ci && node tools/port.mjs --equicord ../Equicord --out dist/equicord
-mkdir -p target && cc -O2 -fPIC -shared -s -o target/libjisr.so native/*.c
+mkdir -p target && cc -O2 -fPIC -shared -s -o target/libjisr.so native/phoenix.c
 pages/build.sh
 cargo build --release && node tools/release.mjs && ./install.sh
+```
+
+On Windows, from Git Bash with GCC (MinGW-w64) and LLVM (`clang-cl`), the last three lines are:
+
+```sh
+pages/build.sh && tools/build-windows.sh && node tools/release.mjs   # makes dist/release/jisr-installer.exe
 ```
 
 The tests run against a pretend Discord:
 
 ```sh
-cargo test && cargo build --features test-upstream --target-dir target/mock && node --test test/
+cargo test && cargo build --features test-upstream --target-dir target/mock && node --test "test/*.test.mjs"
 ```
 
 `./install.sh --uninstall` removes Jisr and keeps your plugins and settings.
@@ -89,6 +103,7 @@ cargo test && cargo build --features test-upstream --target-dir target/mock && n
 ## Privacy
 
 - The certificate is made anew at every start. Its key stays in memory, and only Phoenix trusts it.
+- On Windows, `jisr.dll` is loaded into Phoenix as it starts and sends it through Jisr, in memory only. Windows' own proxy and certificates stay as they are.
 - Jisr opens only `discord.com`, the gateway and voice. Everything else passes through encrypted.
 - Plugins never see login, payment or two-factor requests.
 

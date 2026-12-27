@@ -471,7 +471,7 @@ impl Host {
     /// only for when Discord runs without the pages, which draw it.
     pub fn toast(&self, title: &str, text: &str) {
         if !self.pages.load(Ordering::Relaxed) {
-            return toast(title, text);
+            return crate::os::toast(title, text);
         }
         let mut toasts = self.toasts.lock().unwrap();
         toasts.push(json!({ "title": title, "text": text }));
@@ -950,19 +950,6 @@ fn read_object(path: &Path) -> Result<Value> {
         Ok(bytes) => Ok(serde_json::from_slice(&bytes).ok().filter(Value::is_object).unwrap_or_else(|| json!({}))),
         Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(json!({})),
         Err(err) => Err(err.into()),
-    }
-}
-
-pub fn toast(title: &str, text: &str) {
-    let child = std::process::Command::new("notify-send")
-        .args(["--app-name=Jisr", "--", title, text])
-        .stdin(std::process::Stdio::null())
-        .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .spawn();
-    match child {
-        Ok(mut child) => drop(std::thread::spawn(move || child.wait())),
-        Err(_) => eprintln!("{title}: {text}"),
     }
 }
 

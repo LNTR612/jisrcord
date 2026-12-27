@@ -11,7 +11,7 @@ const UI = /^@components\/|^@api\/(ChatButtons|ContextMenu|Notices|Styles|Header
 const rewrite = ui => ({ name: 'compat', setup(b) {
   if (ui) b.onResolve({ filter: UI }, () => ({ path: path.join(here, 'compat/ui.cjs') }));
   // Names Phoenix has no match for, like React and Menu, are nothing too, but only in plugins listed with "ui"
-  if (ui) b.onLoad({ filter: /compat\/(webpack|discord|Settings|misc|types|enums|constants|Commands|Notifications|DataStore)\.js$/ }, a => ({ contents: fs.readFileSync(a.path, 'utf8') + ui.map(n => `\nexport { ${n} } from './ui.cjs';`).join(''), loader: 'js' }));
+  if (ui) b.onLoad({ filter: /compat[\\/](webpack|discord|Settings|misc|types|enums|constants|Commands|Notifications|DataStore)\.js$/ }, a => ({ contents: fs.readFileSync(a.path, 'utf8') + ui.map(n => `\nexport { ${n} } from './ui.cjs';`).join(''), loader: 'js' }));
   b.onResolve({ filter: /^@/ }, a => {
     if (a.path === '@jisr/runtime') return { path: compat('runtime') };
     if (ui && !MODULES[a.path]) return { path: path.join(here, 'compat/ui.cjs') };

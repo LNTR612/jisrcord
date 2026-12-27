@@ -329,8 +329,7 @@ async fn incoming(host: &Host, conn: &Conn, text: Vec<u8>) -> Option<Vec<u8>> {
         // Signing in passes through many megabytes once, which the allocator would hold on to
         tokio::task::spawn_blocking(|| {
             std::thread::sleep(Duration::from_secs(8));
-            // SAFETY: malloc_trim only hands unused memory back
-            unsafe { libc::malloc_trim(0) };
+            crate::os::give_back_memory();
         });
     }
     let verdict = if host.wants_event(name) { host.hook("event", name, d.get().to_owned()).await } else { Verdict::Keep };
