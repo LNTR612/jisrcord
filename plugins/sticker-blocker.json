@@ -1,0 +1,19 @@
+{
+  "name": "StickerBlocker",
+  "description": "يخفي الستكرات، كلها أو اللي تختارها · Hides stickers, all or the ones you list",
+  "authors": [
+    {
+      "name": "LNTR612"
+    },
+    {
+      "name": "9at00"
+    }
+  ],
+  "based_on": [
+    {
+      "name": "Samwich",
+      "id": "976176454511509554"
+    }
+  ],
+  "github": "https://github.com/Equicord/Equicord/tree/main/src/equicordplugins/stickerBlocker"
+}

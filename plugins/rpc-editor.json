@@ -1,0 +1,23 @@
+{
+  "name": "RPCEditor",
+  "description": "يغير اسم أو كلام أي نشاط قبل ما يشوفه الناس · Rewrites what your activities say before others see them",
+  "authors": [
+    {
+      "name": "LNTR612"
+    },
+    {
+      "name": "9at00"
+    }
+  ],
+  "based_on": [
+    {
+      "name": "nyako",
+      "id": "118437263754395652"
+    },
+    {
+      "name": "nin0dev",
+      "id": "1395533040914141235"
+    }
+  ],
+  "github": "https://github.com/Equicord/Equicord/tree/main/src/equicordplugins/rpcEditor"
+}

@@ -1,0 +1,11 @@
+{
+  "plugins/clearURLs": {"id": "clear-urls", "grant": ["messages", "fetch"]},
+  "plugins/unindent": {"grant": ["messages"]},
+  "equicordplugins/googleThat": {"grant": ["gateway", "rest"]},
+  "equicordplugins/ingtoninator": {"ui": true, "grant": ["messages"]},
+  "equicordplugins/messageNotifier": {"ui": true, "grant": ["gateway"]},
+  "equicordplugins/moreCommands": {"ui": true, "grant": ["gateway", "rest", "fetch"]},
+  "equicordplugins/polishWording": {"grant": ["messages"]},
+  "equicordplugins/signature": {"ui": true, "grant": ["gateway", "messages"]},
+  "equicordplugins/writeUpperCase": {"grant": ["messages"]}
+}

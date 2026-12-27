@@ -1,0 +1,13 @@
+{
+  "name": "MuteAll",
+  "description": "زر فوق السيرفرات يكتم كل سيرفراتك، ويكتم الجديد لحاله إذا بغيت · A button above your servers that mutes them all",
+  "authors": [
+    {
+      "name": "LNTR612"
+    },
+    {
+      "name": "9at00"
+    }
+  ],
+  "github": "https://github.com/LNTR612/mute-all-sunbird"
+}

@@ -1,0 +1,19 @@
+{
+  "name": "ShowConnections",
+  "description": "حسابات الشخص المربوطة وسيرفراتكم المشتركة في صفحة · Someone's linked accounts and what you share, on a page",
+  "authors": [
+    {
+      "name": "LNTR612"
+    },
+    {
+      "name": "9at00"
+    }
+  ],
+  "based_on": [
+    {
+      "name": "TheKodeToad",
+      "id": "706152404072267788"
+    }
+  ],
+  "github": "https://github.com/Equicord/Equicord/tree/main/src/plugins/showConnections"
+}

@@ -1,0 +1,35 @@
+{
+  "name": "TextReplace",
+  "description": "يبدل كلامك قبل ما ينرسل، بقواعد تكتبها أنت · Replaces text in what you send, by your own rules",
+  "authors": [
+    {
+      "name": "LNTR612"
+    },
+    {
+      "name": "9at00"
+    }
+  ],
+  "based_on": [
+    {
+      "name": "AutumnVN",
+      "id": "393694671383166998"
+    },
+    {
+      "name": "TheKodeToad",
+      "id": "706152404072267788"
+    },
+    {
+      "name": "Etorix",
+      "id": "94597845868355584"
+    },
+    {
+      "name": "Ape",
+      "id": "722832640360841308"
+    },
+    {
+      "name": "rot",
+      "id": "1021210809164111932"
+    }
+  ],
+  "github": "https://github.com/Equicord/Equicord/tree/main/src/plugins/textReplace"
+}

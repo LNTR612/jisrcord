@@ -1,0 +1,13 @@
+{
+  "name": "dontcntrolme",
+  "description": "يفك الميوت والدفن عنك، يرجعك إذا فصلوك، ويثبتك في الروم · Undoes server mute and deafen, rejoins when you are disconnected, pins you to a channel",
+  "authors": [
+    {
+      "name": "LNTR612"
+    },
+    {
+      "name": "9at00"
+    }
+  ],
+  "github": "https://github.com/9at00/dontcntrolme"
+}

@@ -1,0 +1,11 @@
+export const sleep = (ms) => jisr.sleep(ms);
+export const isTruthy = Boolean;
+export const isNonNullish = (v) => v != null;
+export const identity = (v) => v;
+export const classes = (...c) => c.filter(Boolean).join(" ");
+export const parseUrl = (u) => { try { return new URL(u); } catch { return null; } };
+export const pluralise = (n, one, many = one + "s") => (n === 1 ? `${n} ${one}` : `${n} ${many}`);
+export const toInlineCode = (s) => "``" + s.replaceAll("`", "\u200b`\u200b") + "``";
+export const makeCodeblock = (text, lang = "") => "```" + lang + "\n" + text.replaceAll("```", "\\`\\`\\`") + "\n```";
+export const makeLazy = (make) => { let v, done = false; return () => (done ? v : ((done = true), (v = make()))); };
+export const proxyLazy = (make) => { const get = makeLazy(make); return new Proxy({}, { get: (_, k) => get()[k], has: (_, k) => k in get(), ownKeys: () => Reflect.ownKeys(get()), getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }) }); };

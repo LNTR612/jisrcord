@@ -1,0 +1,23 @@
+{
+  "name": "PermissionsViewer",
+  "description": "رتب الشخص وصلاحياته في السيرفر · Someone's roles and permissions in the server",
+  "authors": [
+    {
+      "name": "LNTR612"
+    },
+    {
+      "name": "9at00"
+    }
+  ],
+  "based_on": [
+    {
+      "name": "Nuckyz",
+      "id": "235834946571337729"
+    },
+    {
+      "name": "V",
+      "id": "343383572805058560"
+    }
+  ],
+  "github": "https://github.com/Equicord/Equicord/tree/main/src/plugins/permissionsViewer"
+}

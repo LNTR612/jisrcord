@@ -1,0 +1,1774 @@
+diff --git a/crates/loader/src/lib.rs b/crates/loader/src/lib.rs
+index 67ff2d5..71c762e 100644
+--- a/crates/loader/src/lib.rs
++++ b/crates/loader/src/lib.rs
+@@ -88,7 +88,7 @@ pub unsafe extern "system" fn DllMain(
+ #[cfg(unix)]
+ extern "C" fn init() {
+    #[cfg(target_os = "linux")]
+-   if linux::claim() {
++   if env::var_os("JISR_UI").is_some() && linux::claim() {
+       desktop();
+    }
+    #[cfg(target_os = "macos")]
+@@ -115,35 +115,14 @@ extern "C" fn init() {
+ #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
+ fn desktop() {
+    logging();
+-   #[cfg(windows)]
+-   {
+-      windows::name_timezone();
+-      windows::restore_set_aside(&home());
++   let hooked = panic::catch_unwind(AssertUnwindSafe(|| {
++      phoenix_runtime_desktop::prepare_pages(&home())
++   }));
++   match hooked {
++      Ok(Ok(())) => eprintln!("jisr pages: on"),
++      Ok(Err(err)) => eprintln!("jisr pages: off, {err}"),
++      Err(_) => eprintln!("jisr pages: off, a bug while hooking"),
+    }
+-   #[cfg(target_os = "linux")]
+-   linux::name_timezone();
+-   if env::var_os("SUNBIRD_GATE_ONLY").is_some() {
+-      let gate_only = || phoenix_runtime_desktop::open_gate_only(&home());
+-      match panic::catch_unwind(AssertUnwindSafe(gate_only)) {
+-         Ok(Ok(())) => log::info!("SUNBIRD_GATE_ONLY: only the access gate is open"),
+-         Ok(Err(err)) => log::error!("phoenix could not open the access gate: {err}"),
+-         Err(_) => log::error!("phoenix panicked while opening the access gate"),
+-      }
+-      return;
+-   }
+-   let started = std::time::Instant::now();
+-   match panic::catch_unwind(AssertUnwindSafe(|| {
+-      phoenix_runtime_desktop::prepare(&home())
+-   })) {
+-      Ok(Ok(())) => {},
+-      Ok(Err(err)) => log::error!("phoenix could not hook Discord: {err}"),
+-      Err(_) => log::error!("phoenix panicked while hooking Discord"),
+-   }
+-   phoenix_runtime::native::load_early(&home());
+-   log::info!("hooked Discord in {:?}", started.elapsed());
+-   let _ = std::thread::Builder::new()
+-      .name("sunbird-init".to_owned())
+-      .spawn(run);
+ }
+ 
+ fn run() {
+@@ -199,7 +178,7 @@ fn start(_home: PathBuf, _bundled: Vec<Plugin>) -> Result<Started, Error> {
+ }
+ 
+ fn home() -> PathBuf {
+-   if let Some(home) = env::var_os("PHOENIX_HOME") {
++   if let Some(home) = env::var_os("JISR_UI_HOME") {
+       return PathBuf::from(home);
+    }
+    #[cfg(target_os = "ios")]
+diff --git a/crates/runtime-desktop/src/composer.rs b/crates/runtime-desktop/src/composer.rs
+index bb42169..0c45056 100644
+--- a/crates/runtime-desktop/src/composer.rs
++++ b/crates/runtime-desktop/src/composer.rs
+@@ -267,13 +267,8 @@ pub mod buttons {
+          svg_any,
+          write_any,
+       },
+-      js,
+       modal,
+    };
+-   use phoenix_runtime::wasm::{
+-      OWNED,
+-      imports,
+-   };
+ 
+    /// Only these UI actions may be dispatched from a composer press.
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+@@ -322,6 +317,8 @@ pub mod buttons {
+       pub background: Option<u32>,
+       /// The SVG the plugin passed as its icon, registered for drawing.
+       pub icon:       Option<&'static str>,
++      /// The arrow of the button before it, drawn against it and half as wide.
++      pub arrow:      bool,
+    }
+ 
+    /// Where a plugin button goes.
+@@ -331,15 +328,19 @@ pub mod buttons {
+       Composer,
+       /// The account row at the foot of the channel list, ahead of Mute.
+       Account,
++      /// The window's title bar, ahead of Help.
++      TitleBar,
+    }
+ 
+    static BUTTONS: Mutex<Vec<Button>> = Mutex::new(Vec::new());
+    static ACCOUNT: Mutex<Vec<Button>> = Mutex::new(Vec::new());
++   static TITLE_BAR: Mutex<Vec<Button>> = Mutex::new(Vec::new());
+ 
+    fn list(place: Place) -> &'static Mutex<Vec<Button>> {
+       match place {
+          Place::Composer => &BUTTONS,
+          Place::Account => &ACCOUNT,
++         Place::TitleBar => &TITLE_BAR,
+       }
+    }
+ 
+@@ -367,6 +368,44 @@ pub mod buttons {
+       accessories::invalidate_discord_windows();
+    }
+ 
++   /// Draws `buttons` in `place`, in their order, instead of what was there.
++   pub fn replace(place: Place, buttons: Vec<Button>) {
++      *list(place).lock().unwrap_or_else(PoisonError::into_inner) = buttons;
++      accessories::invalidate_discord_windows();
++   }
++
++   /// The account row and the title bar, without the chat bar.
++   pub fn install_rows(image: &Image<'static>, ix: &crate::located::LazyIndex<'_>) {
++      install_ids(image);
++      install_account(image, ix);
++      install_tooltips(ix);
++   }
++
++   /// Puts the title bar's buttons in Help's box, ahead of it.
++   fn join_title_bar(help: *mut RawDiv) {
++      const ALIGN_CENTER: u8 = 4;
++      const GAP_PX: f32 = 16.0;
++      let buttons = TITLE_BAR.lock().unwrap_or_else(PoisonError::into_inner);
++      if buttons.is_empty() {
++         return;
++      }
++      // SAFETY: `help` holds the div `Div::id` just returned, and gets back the div it becomes.
++      let Some(mut row) = flex(unsafe { ptr::read(help) }) else {
++         return;
++      };
++      style_div(&mut row, |s| {
++         s.lengths(&s.at.gap, gpui_px(GAP_PX));
++         s.set(s.at.align_items, ALIGN_CENTER);
++      });
++      for button in buttons.iter() {
++         if let Some(cell) = icon_button(button, 0.0) {
++            row = push_cell(row, cell, button, "jisr-title-bar");
++         }
++      }
++      // SAFETY: as above.
++      unsafe { ptr::write(help, row) };
++   }
++
+    /// Whether the chat bar's button row is hooked in this build.
+    pub fn hooked() -> bool {
+       ORIG.get().is_some()
+@@ -837,7 +876,9 @@ pub mod buttons {
+       if in_box && id == b"autocomplete-listbox" {
+          super::input::LIST_DRAWN.set(true);
+       }
+-      if in_bar && id == ANCHOR {
++      if id == b"help-link" {
++         let _ = panic::catch_unwind(AssertUnwindSafe(|| join_title_bar(out)));
++      } else if in_bar && id == ANCHOR {
+          let _ = panic::catch_unwind(AssertUnwindSafe(|| join(out)));
+       } else if in_panel && crate::user_panel::is_anchor(id) {
+          crate::user_panel::join(out);
+@@ -916,10 +957,25 @@ pub mod buttons {
+             s.length(s.at.padding[1], gpui_rems(ACCOUNT_GAP_REMS));
+          }
+       });
+-      for button in buttons.iter() {
+-         if let Some(cell) = icon_button(button, ACCOUNT_PAD_REMS) {
+-            ours = push_cell(ours, cell, button, "sunbird-account");
+-         }
++      let mut rest = buttons.iter().peekable();
++      while let Some(button) = rest.next() {
++         let Some(cell) = icon_button(button, ACCOUNT_PAD_REMS) else {
++            continue;
++         };
++         // One box for a button and its arrow, with nothing between, like Mute's
++         let arrow = rest.next_if(|next| next.arrow).and_then(|arrow| Some((icon_button(arrow, 0.0)?, arrow)));
++         let pair = arrow.and_then(|(cell, arrow)| {
++            let mut pair = h_row(0.0, false)?;
++            style_div(&mut pair, |s| s.set(s.at.align_items, ALIGN_CENTER));
++            Some((pair, cell, arrow))
++         });
++         ours = match pair {
++            Some((pair, second, arrow)) => {
++               let pair = push_cell(pair, cell, button, "sunbird-account");
++               push_div(ours, push_cell(pair, second, arrow, "sunbird-account"))
++            },
++            None => push_cell(ours, cell, button, "sunbird-account"),
++         };
+       }
+       drop(buttons);
+       crate::health::slot_drawn(phoenix_runtime::MountSlot::AccountActions);
+@@ -1098,7 +1154,7 @@ pub mod buttons {
+       });
+       if let Some(mut icon) = button
+          .icon
+-         .and_then(|path| svg_any(path, gpui_rems(ICON_REMS), color))
++         .and_then(|path| svg_any(path, gpui_rems(if button.arrow { 1.0 } else { ICON_REMS }), color))
+       {
+          push_any(&mut cell, &mut icon);
+       } else {
+@@ -1332,11 +1388,8 @@ pub mod buttons {
+             .name("sunbird-composer".to_owned())
+             .spawn(move || {
+                while let Ok((id, side)) = rx.recv() {
+-                  if id & OWNED != 0 {
+-                     imports::pressed(id);
+-                  } else if let Some(engine) = phoenix_runtime::engine() {
+-                     js::ui::press_composer_button(&engine, id, side);
+-                  }
++                  let _ = side;
++                  crate::pressed(id);
+                }
+             });
+          tx
+diff --git a/crates/runtime-desktop/src/gpui.rs b/crates/runtime-desktop/src/gpui.rs
+index fea0bb3..7e88f43 100644
+--- a/crates/runtime-desktop/src/gpui.rs
++++ b/crates/runtime-desktop/src/gpui.rs
+@@ -57,7 +57,7 @@ mod catalog;
+ mod chrome;
+ mod general;
+ pub mod hosted;
+-mod markup;
++pub(crate) mod markup;
+ mod page;
+ pub mod plugin_page;
+ mod plugins;
+@@ -559,7 +559,7 @@ impl Tab {
+ 
+    pub(crate) const fn title(self) -> &'static str {
+       match self {
+-         Self::General => "Sunbird",
++         Self::General => "Jisr",
+          Self::Plugins => "Plugins",
+          Self::Themes => "Themes",
+          Self::Catalog => "Plugin Catalog",
+@@ -569,7 +569,7 @@ impl Tab {
+ 
+    /// Whether the tab is listed: Themes only while a theme plugin is on.
+    pub(crate) fn shown(self) -> bool {
+-      self != Self::Themes || crate::looks::themes_shown()
++      !matches!(self, Self::Themes | Self::Catalog)
+    }
+ 
+    /// The tab, or General in place of one that is hidden.
+@@ -675,6 +675,9 @@ enum Action {
+    /// The catalog's Hide Installed tick box, with what a press sets.
+    SetCatalogInstalled(Installed),
+    OpenPlugin(String),
++   /// One of Jisr's own switches.
++   JisrOption(&'static str),
++   JisrUpdate,
+    ToggleStaff,
+    ToggleDeveloperMode,
+    SetStartupSetting(fn(&mut crate::config::LauncherConfig, bool)),
+@@ -787,6 +790,7 @@ unsafe fn switch_callback(
+          return;
+       };
+       match action {
++         Action::JisrOption(key) => phoenix_runtime::jisr::set_option(key, on),
+          Action::ToggleStaff => phoenix_runtime::set_staff_enabled(on),
+          Action::ToggleDeveloperMode => {
+             if on {
+@@ -929,6 +933,13 @@ fn run(action: Action, window: *mut c_void, app: *mut c_void) {
+                .catalog_installed = installed;
+          },
+          Action::OpenPlugin(name) => plugin_page::open(&name, window, app),
++         Action::JisrUpdate => {
++            std::thread::spawn(|| {
++               phoenix_ui_desktop::toast("Looking for updates...");
++               let said = phoenix_runtime::jisr::update().unwrap_or_else(|err| err);
++               phoenix_ui_desktop::toast(&said);
++            });
++         },
+          Action::ReloadAll => phoenix_runtime::reload_all(),
+          Action::SetAllPlugins(on) => set_all_plugins(on),
+          Action::OpenDevTools => phoenix_ui_desktop::open_devtools(),
+@@ -976,7 +987,7 @@ fn run(action: Action, window: *mut c_void, app: *mut c_void) {
+                let Some((file_name, bytes)) = phoenix_ui_desktop::pick_plugin_file() else {
+                   return;
+                };
+-               match phoenix_runtime::install_file(&file_name, bytes) {
++               match phoenix_runtime::jisr::install_file(&file_name, &bytes) {
+                   Ok(installed) => {
+                      log::info!("sunbird settings: {installed} from {file_name}");
+                      phoenix_ui_desktop::toast(&installed.to_string());
+@@ -1101,6 +1112,11 @@ fn announce_install(
+    }
+ }
+ 
++/// Opens `name`'s settings over whatever Discord shows.
++pub fn open_plugin(name: &str) {
++   plugin_page::open(name, ptr::null_mut(), ptr::null_mut());
++}
++
+ /// Whether [`locate()`] resolved the builders.
+ pub fn located() -> bool {
+    SYMBOLS.get().is_some()
+diff --git a/crates/runtime-desktop/src/gpui/general.rs b/crates/runtime-desktop/src/gpui/general.rs
+index fed8692..99ee0fa 100644
+--- a/crates/runtime-desktop/src/gpui/general.rs
++++ b/crates/runtime-desktop/src/gpui/general.rs
+@@ -34,25 +34,36 @@ use super::{
+ pub(super) const SERVER_INVITE: &str = "https://discord.gg/HuJbSbZctZ";
+ 
+ pub(super) fn render_tab(b: &Builder, mut root: RawDiv) -> RawDiv {
+-   root = heading(b, root, "Developer");
+-   root = b.push_div(root, developer_card(b));
+-   if crate::composer::room::supported() {
+-      root = heading(b, root, "Chat");
+-      let card = b.card(12.0, 16.0, 8.0, 0.20);
+-      let switch = b.switch_row(
+-         "sunbird-wide-composer",
+-         "Expand long drafts",
+-         Some("Use the full width below plugin buttons when your message wraps."),
+-         crate::config::load().wide_composer,
+-         Action::SetWideComposer,
+-      );
+-      root = b.push_div(root, b.push_div(card, switch));
++   use phoenix_runtime::jisr;
++   root = heading(b, root, "Options");
++   let mut card = b.card(12.0, 16.0, 8.0, 0.20);
++   for (at, (id, key, label, about)) in [
++      ("jisr-stereo", "stereo", "Stereo microphone", "Sends your voice in two channels. Applies the next time Discord starts."),
++      ("jisr-auto-update", "auto_update", "Automatic updates", "Looks on GitHub when Discord starts and every six hours."),
++   ]
++   .into_iter()
++   .enumerate()
++   {
++      if at > 0 {
++         card = b.push_div(card, b.divider());
++      }
++      card = b.push_div(card, b.switch_row(id, label, Some(about), jisr::option(key), Action::JisrOption(key)));
+    }
+-   root = heading(b, root, "Startup");
+-   root = b.push_div(root, startup_card(b));
+-   root = heading(b, root, "Appearance");
+-   root = b.push_div(root, appearance_card(b));
+-   root
++   b.push_div(root, card)
++}
++
++pub(super) fn render_updater(b: &Builder, root: RawDiv) -> RawDiv {
++   let card = b.card(12.0, 16.0, 8.0, 0.20);
++   let row = b.action_row(
++      "jisr-update",
++      "Updates",
++      "Jisr, the plugins it comes with, and the ones you added from GitHub.",
++      "Check for Updates",
++      BtnVariant::Primary,
++      BtnSize::Medium,
++      Action::JisrUpdate,
++   );
++   b.push_div(root, b.push_div(card, row))
+ }
+ 
+ /// A muted heading above a card, so a long tab reads as groups.
+diff --git a/crates/runtime-desktop/src/gpui/markup.rs b/crates/runtime-desktop/src/gpui/markup.rs
+index ffaebfb..52f13fb 100644
+--- a/crates/runtime-desktop/src/gpui/markup.rs
++++ b/crates/runtime-desktop/src/gpui/markup.rs
+@@ -507,6 +507,16 @@ unsafe fn spoiler_press(
+    });
+ }
+ 
++/// `div`, opening user `id`'s profile when pressed. `id` is never 0.
++pub fn opens_profile(mut div: super::RawDiv, id: u64) -> super::RawDiv {
++   super::style_div(&mut div, |s| s.set(s.at.mouse_cursor, super::CURSOR_POINTING_HAND));
++   crate::modal::listen_mouse_down(&mut div, std::ptr::without_provenance_mut(usize::try_from(id).unwrap_or(1)), &PROFILE_PRESS);
++   div
++}
++
++/// Zero-sized, so the id rides in the data pointer, which GPUI never reads or frees.
++static PROFILE_PRESS: RcFnVtbl = RcFnVtbl::zst(mention_press as *const c_void);
++
+ /// Rust ABI like the `Fn::call` slot it fills, see `gpui::element_press`.
+ unsafe fn mention_press(
+    data: *const u8,
+diff --git a/crates/runtime-desktop/src/gpui/page.rs b/crates/runtime-desktop/src/gpui/page.rs
+index 6c09430..8ca6426 100644
+--- a/crates/runtime-desktop/src/gpui/page.rs
++++ b/crates/runtime-desktop/src/gpui/page.rs
+@@ -6,17 +6,13 @@ use std::{
+    ffi::c_void,
+ };
+ 
+-use phoenix_runtime::{
+-   PluginInfo,
+-   update,
+-};
++use phoenix_runtime::PluginInfo;
+ 
+ use super::{
+    Action,
+    BtnSize,
+    BtnVariant,
+    Builder,
+-   RELEASE,
+    RawAnyElement,
+    RawDiv,
+    SELECT_FN_VTBL,
+@@ -55,7 +51,9 @@ pub(super) fn render(
+       s.length(s.at.max_size[0], gpui_px(chrome::CONTENT_WIDTH));
+    });
+ 
+-   column = b.push_div(column, hero(b, all));
++   if ui.tab != Tab::Plugins {
++      column = b.push_div(column, hero(b, all));
++   }
+    if !crate::settings::has_sidebar_pages() {
+       column = b.push_div(column, tabs(b, ui));
+       column = b.push_div(column, b.divider());
+@@ -73,7 +71,7 @@ pub(super) fn render(
+       },
+       Tab::Themes => themes::render_tab(b, column),
+       Tab::General => general::render_tab(b, column),
+-      Tab::Updater => b.push_div(column, general::updater_card(b)),
++      Tab::Updater => general::render_updater(b, column),
+    };
+ 
+    page = b.push_div(page, column);
+@@ -86,9 +84,9 @@ fn hero(b: &Builder, all: &[PluginInfo]) -> RawDiv {
+    let total = all.len();
+    let enabled = all.iter().filter(|plugin| plugin.state.is_on()).count();
+    let counts = if total == 0 {
+-      format!("v{RELEASE} · No plugins installed yet")
++      format!("v{} · No plugins installed yet", phoenix_runtime::jisr::version())
+    } else {
+-      format!("v{RELEASE} · {enabled} of {total} plugins on")
++      format!("v{} · {enabled} of {total} plugins on", phoenix_runtime::jisr::version())
+    };
+ 
+    let mut hero = b.card(10.0, 18.0, 12.0, 0.24);
+@@ -97,73 +95,20 @@ fn hero(b: &Builder, all: &[PluginInfo]) -> RawDiv {
+    // The styled lines need optional symbols; a build without them still names
+    // Sunbird and its version through the required text block.
+    match (
+-      b.text_line_weighted("Sunbird", b.theme.text, 24.0, Some(600.0)),
++      b.text_line_weighted("Jisr", b.theme.text, 24.0, Some(600.0)),
+       b.text_line(&counts, b.theme.muted, 14.0),
+    ) {
+       (Some(title), Some(sub)) => {
+          names = b.push_div(names, title);
+          names = b.push_div(names, sub);
+       },
+-      _ => names = b.push_div(names, b.text_block("Sunbird", &counts)),
++      _ => names = b.push_div(names, b.text_block("Jisr", &counts)),
+    }
+    top = b.push_div(top, names);
+ 
+-   let mut actions = b.h_row(8.0, false);
+-   actions = b.push_button(
+-      actions,
+-      "sunbird-header-reload",
+-      "Reload All",
+-      BtnVariant::Secondary,
+-      BtnSize::Medium,
+-      Action::ReloadAll,
+-   );
+-   actions = b.push_button(
+-      actions,
+-      "sunbird-header-devtools",
+-      "DevTools",
+-      BtnVariant::Secondary,
+-      BtnSize::Medium,
+-      Action::OpenDevTools,
+-   );
+-   top = b.push_div(top, actions);
+    hero = b.push_div(hero, top);
+ 
+-   // What is wrong or waiting. A healthy, current build shows no chips.
+-   let mut chips = b.h_row(8.0, false);
+-   let mut shown = false;
+-   let failed = crate::health::snapshot().feature_failures().len();
+-   if failed > 0 {
+-      let plural = if failed == 1 { "patch" } else { "patches" };
+-      let label = format!("{failed} {plural} off on this Discord build");
+-      if let Some(chip) = b.chip(&label, b.theme.danger, 0.16) {
+-         chips = b.push_div(chips, chip);
+-         shown = true;
+-      }
+-   }
+-   if crate::safe_mode::reason().is_some()
+-      && let Some(chip) = b.chip("Safe mode: plugins off", b.theme.danger, 0.16)
+-   {
+-      chips = b.push_div(chips, chip);
+-      shown = true;
+-   }
+-   if let Some(found) = update::found()
+-      && let Some(chip) = b.chip(
+-         if crate::update_is_staged(&found) {
+-            "Restart to apply"
+-         } else {
+-            "Update available"
+-         },
+-         b.theme.positive,
+-         0.16,
+-      )
+-   {
+-      chips = b.push_div(chips, chip);
+-      shown = true;
+-   }
+-   if !shown {
+-      return hero;
+-   }
+-   b.push_div(hero, chips)
++   hero
+ }
+ 
+ /// The tab row shown when the native sidebar cannot host Sunbird's pages.
+diff --git a/crates/runtime-desktop/src/gpui/plugin_page.rs b/crates/runtime-desktop/src/gpui/plugin_page.rs
+index 7ea478f..589af1a 100644
+--- a/crates/runtime-desktop/src/gpui/plugin_page.rs
++++ b/crates/runtime-desktop/src/gpui/plugin_page.rs
+@@ -151,6 +151,13 @@ fn page(name: &str, tree: u64) -> Option<PageModalSpec> {
+          text:  desc.clone(),
+       });
+    }
++   let shown = name.to_owned();
++   let [authors, based_on] = phoenix_runtime::jisr::people(name, move || refresh(&shown));
++   for (title, people) in [("Authors", authors), ("Based on work by", based_on)] {
++      if !people.is_empty() {
++         sections.push(ModalSection::People { title: title.to_owned(), people });
++      }
++   }
+    sections.push(ModalSection::Text {
+       title: Some("About".to_owned()),
+       text:  about(&plugin),
+@@ -190,14 +197,13 @@ fn page(name: &str, tree: u64) -> Option<PageModalSpec> {
+ fn about(plugin: &phoenix_runtime::PluginInfo) -> String {
+    let mut about = Vec::new();
+    match (&plugin.header.version, &plugin.header.author) {
+-      (Some(version), Some(author)) => about.push(format!("v{version} by {author}")),
++      (Some(version), Some(_)) => about.push(format!("Version {version}")),
+       (Some(version), None) => about.push(format!("v{version}")),
+       (None, Some(author)) => about.push(format!("By {author}")),
+       (None, None) => {},
+    }
+-   if plugin.permissions.is_empty() {
+-      about.push("No permissions".to_owned());
+-   } else {
++   about.extend(phoenix_runtime::jisr::details(&plugin.name));
++   if !plugin.permissions.is_empty() {
+       let labels = plugin
+          .permissions
+          .iter()
+@@ -222,7 +228,7 @@ fn about(plugin: &phoenix_runtime::PluginInfo) -> String {
+ fn page_actions(plugin: &phoenix_runtime::PluginInfo) -> Vec<ModalButton> {
+    let mut actions = Vec::new();
+    // A wasm plugin has no JS source to edit.
+-   if !phoenix_runtime::runs_wasm(&plugin.name) {
++   if false {
+       let owned = plugin.name.clone();
+       actions.push(page_button("Edit Code", false, move || {
+          // Edit Code does not touch the GPUI window or app context.
+@@ -233,10 +239,33 @@ fn page_actions(plugin: &phoenix_runtime::PluginInfo) -> Vec<ModalButton> {
+          );
+       }));
+    }
++   if !plugin.settings.is_empty() {
++      let owned = plugin.name.clone();
++      actions.push(page_button("Reset", true, move || {
++         let name = owned.clone();
++         std::thread::spawn(move || {
++            if let Err(err) = phoenix_runtime::jisr::reset(&name) {
++               phoenix_ui_desktop::toast(&format!("Could not reset {name}: {err}"));
++            }
++            crate::modal::refill_page_fields(&format!("sunbird-set-{name}-"));
++            refresh(&name);
++         });
++      }));
++   }
++   for (label, source) in phoenix_runtime::jisr::links(&plugin.name) {
++      actions.push(page_button(label, false, move || {
++         let source = source.clone();
++         std::thread::spawn(move || {
++            if let Err(err) = phoenix_ui_desktop::open_url(&source) {
++               log::warn!("jisr: open {source}: {err}");
++            }
++         });
++      }));
++   }
+    if !plugin.installed {
+       return actions;
+    }
+-   if plugin.state.is_on() {
++   if false {
+       let owned = plugin.name.clone();
+       actions.push(page_button("Reload", false, move || {
+          phoenix_runtime::reload(&owned);
+@@ -274,7 +303,7 @@ fn page_actions(plugin: &phoenix_runtime::PluginInfo) -> Vec<ModalButton> {
+          if answer != 0 {
+             return;
+          }
+-         if let Err(err) = phoenix_runtime::uninstall(&name) {
++         if let Err(err) = phoenix_runtime::jisr::uninstall(&name) {
+             log::warn!("sunbird settings: uninstall {name}: {err}");
+             phoenix_ui_desktop::toast(&format!("Failed to remove {name}: {err}"));
+             return;
+diff --git a/crates/runtime-desktop/src/gpui/plugins.rs b/crates/runtime-desktop/src/gpui/plugins.rs
+index 75c6eb5..0d9dfab 100644
+--- a/crates/runtime-desktop/src/gpui/plugins.rs
++++ b/crates/runtime-desktop/src/gpui/plugins.rs
+@@ -61,6 +61,9 @@ pub(super) fn render_tab(
+          })
+          .collect(),
+    };
++   let root = management(b, root);
++   let root = counts(b, root, plugins);
++   let root = section(b, root, "Filters");
+    let (root, query) = super::page::toolbar(b, root, search, &dropdown, toolbar_actions(b));
+ 
+    let cards = plugins
+@@ -72,37 +75,100 @@ pub(super) fn render_tab(
+       .map(|plugin| card(b, plugin))
+       .collect();
+    let empty = if plugins.is_empty() {
+-      "Open Plugin Catalog to install plugins."
++      "Jisr has not answered yet."
+    } else {
+       "No plugins match the current filters."
+    };
+-   b.push_div(root, grid(b, "Plugins", cards, empty, Some(bulk_links(b))))
++   b.push_div(root, grid(b, "Plugins", cards, empty, None))
+ }
+ 
+-/// Enable All and Disable All as small green and red chips beside the plugin
+-/// count, like the site's All and None.
+-fn bulk_links(b: &Builder) -> RawDiv {
+-   let mut links = b.h_row(8.0, false);
+-   for (label, on, color) in [
+-      ("Enable All", true, b.theme.positive),
+-      ("Disable All", false, b.theme.danger),
++/// A heading over a part of the page.
++fn section(b: &Builder, root: RawDiv, title: &str) -> RawDiv {
++   match b.text_line_weighted(title, b.theme.text, 16.0, Some(600.0)) {
++      Some(line) => b.push_div(root, line),
++      None => root,
++   }
++}
++
++/// What the icons on the cards do, and one button to turn everything off.
++fn management(b: &Builder, root: RawDiv) -> RawDiv {
++   const JUSTIFY_END: u8 = 1;
++   let mut card = b.card(6.0, 16.0, 8.0, 0.24);
++   for (text, color, size, weight) in [
++      ("Plugin Management", b.theme.text, 16.0, Some(600.0)),
++      ("Press the cog wheel or info icon to get more info on a plugin", b.theme.text, 14.0, None),
++      ("Plugins with a cog wheel have settings you can modify!", b.theme.text, 14.0, None),
+    ] {
+-      if let Some(mut chip) = b.text_line_weighted(label, color, 13.0, Some(600.0)) {
+-         b.style_div(&mut chip, |s| {
+-            s.pad_xy(10.0, 3.0);
+-            s.lengths(&s.at.corner_radii, gpui_px(4.0));
+-            s.solid_background(Theme::alpha(color, 0.14));
+-         });
+-         links = b.push_div(links, b.clickable(chip, Action::SetAllPlugins(on)));
++      if let Some(line) = b.text_line_weighted(text, color, size, weight) {
++         card = b.push_div(card, line);
++      }
++   }
++   let mut end = b.h_row(0.0, false);
++   b.style_div(&mut end, |s| {
++      s.length(s.at.size[0], super::W_FULL);
++      s.set(s.at.justify_content, JUSTIFY_END);
++   });
++   end = b.push_button(
++      end,
++      "jisr-disable-all",
++      "Disable All Plugins",
++      super::BtnVariant::Critical,
++      super::BtnSize::Small,
++      Action::SetAllPlugins(false),
++   );
++   b.push_div(root, b.push_div(card, end))
++}
++
++/// How many plugins there are and run, Jisr's and the user's own.
++fn counts(b: &Builder, root: RawDiv, plugins: &[PluginInfo]) -> RawDiv {
++   let count = |user: bool, on: bool| {
++      plugins
++         .iter()
++         .filter(|plugin| (!user || plugin.installed) && (!on || plugin.state.is_on()))
++         .count()
++         .to_string()
++   };
++   let mut row = b.h_row(16.0, false);
++   for pair in [
++      [("Enabled Plugins", count(false, true)), ("Total Plugins", count(false, false))],
++      [("Enabled Userplugins", count(true, true)), ("Total Userplugins", count(true, false))],
++   ] {
++      let mut card = b.card(0.0, 14.0, 8.0, 0.24);
++      half(b, &mut card);
++      let mut stats = b.h_row(0.0, false);
++      b.style_div(&mut stats, |s| s.length(s.at.size[0], super::W_FULL));
++      for (label, number) in pair {
++         stats = b.push_div(stats, stat(b, label, &number));
++      }
++      row = b.push_div(row, b.push_div(card, stats));
++   }
++   b.push_div(root, row)
++}
++
++fn stat(b: &Builder, label: &str, number: &str) -> RawDiv {
++   const ALIGN_CENTER: u8 = 4;
++   let mut stat = b.v_stack(2.0);
++   half(b, &mut stat);
++   b.style_div(&mut stat, |s| s.set(s.at.align_items, ALIGN_CENTER));
++   for (text, size, weight) in [(label, 14.0, 600.0), (number, 22.0, 700.0)] {
++      if let Some(line) = b.text_line_weighted(text, b.theme.text, size, Some(weight)) {
++         stat = b.push_div(stat, line);
+       }
+    }
+-   links
++   stat
++}
++
++fn half(b: &Builder, div: &mut RawDiv) {
++   b.style_div(div, |s| {
++      s.length(s.at.size[0], fraction(0.5));
++      s.length(s.at.min_size[0], gpui_px(0.0));
++   });
+ }
+ 
+ /// Shows Sunbird's plugins folder in the file manager. The opener waits for
+ /// its child, so it runs off Discord's UI thread.
+ pub(super) fn open_folder() {
+-   let Some(dir) = phoenix_runtime::state().map(phoenix_runtime::State::plugins_dir) else {
++   let Some(dir) = std::env::var_os("JISR_PLUGINS").map(std::path::PathBuf::from) else {
+       return;
+    };
+    std::thread::spawn(move || crate::gpui_theme::open_dir(&dir));
+@@ -159,8 +225,6 @@ fn toolbar_actions(b: &Builder) -> RawDiv {
+       ("LinkPlus", "Install from URL", Action::OpenInstallUrl),
+       ("FileUp", "Install from File", Action::InstallFromFile),
+       ("Folder", "Open Plugins Folder", Action::OpenPluginsFolder),
+-      ("Download", "Import Plugin List", Action::ImportPlugins),
+-      ("Upload", "Export Plugin List", Action::ExportPlugins),
+    ];
+    let mut actions = b.h_row(2.0, false);
+    for (icon, label, action) in tools {
+@@ -261,7 +325,7 @@ pub(super) fn grid(
+    let mut body = b.v_stack(10.0);
+    let mut head = b.h_row(12.0, true);
+    if let Some(label) = b.text_line_weighted(
+-      &format!("{title} ({})", cards.len()),
++      title,
+       b.theme.text,
+       16.0,
+       Some(600.0),
+diff --git a/crates/runtime-desktop/src/js/ui.rs b/crates/runtime-desktop/src/js/ui.rs
+index 4dc4484..f8ea166 100644
+--- a/crates/runtime-desktop/src/js/ui.rs
++++ b/crates/runtime-desktop/src/js/ui.rs
+@@ -2791,6 +2791,7 @@ fn add_composer_button<'js>(
+    drop(registry);
+    let state = Rc::new(RefCell::new((label.clone(), tint, icon)));
+    buttons::set(place, Button {
++      arrow: false,
+       picker,
+       id,
+       label,
+@@ -2854,6 +2855,7 @@ fn add_composer_button<'js>(
+                   state.2 = composer_icon(Some(icon));
+                }
+                Button {
++      arrow: false,
+                   picker,
+                   id,
+                   label: state.0.clone(),
+@@ -3216,7 +3218,7 @@ fn add_server_list_button<'js>(
+             if let Some(label) = label
+                && held(&ctx)
+             {
+-               server_list::set(Button { id, label, ghost: false });
++               server_list::set(Button { id, label, ghost: false, icon: None, tint: None });
+             }
+             Ok(())
+          },
+@@ -3231,7 +3233,7 @@ fn add_server_list_button<'js>(
+       .borrow_mut()
+       .push((id, plugin.to_owned(), on_press));
+    drop(registry);
+-   server_list::set(Button { id, label, ghost: false });
++   server_list::set(Button { id, label, ghost: false, icon: None, tint: None });
+    Ok(remove)
+ }
+ 
+diff --git a/crates/runtime-desktop/src/lib.rs b/crates/runtime-desktop/src/lib.rs
+index 561fa43..36f5f36 100644
+--- a/crates/runtime-desktop/src/lib.rs
++++ b/crates/runtime-desktop/src/lib.rs
+@@ -522,6 +522,114 @@ pub(crate) fn sret_wrap(addr: usize) -> Result<usize, &'static str> {
+    }
+ }
+ 
++/// A plugin's icon as the renderer names it: an SVG of its own, or one of Discord's by name.
++fn icon_path(icon: &str) -> Option<&'static str> {
++   if icon.trim_start().starts_with('<') {
++      return icons::path(&IconSpec::Svg(icon.to_owned()));
++   }
++   (!icon.is_empty() && icon.bytes().all(|byte| byte.is_ascii_alphanumeric()))
++      .then(|| gpui::intern_str(&format!("icons/{icon}.svg")))
++}
++
++/// Draws the running plugins' buttons where each asked to be.
++fn draw_buttons(all: Vec<phoenix_runtime::jisr::Button>) {
++   // The box behind Discord's own muted microphone
++   const DIMMED: u32 = 0x3800_0000;
++   /// An arrow half as wide as an icon, as Mute's and Deafen's are
++   const ARROW: &str = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><path fill=\"none\" \
++                        stroke=\"#000\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" \
++                        d=\"M7 10l5 5 5-5\"/></svg>";
++   let (mut account, mut title_bar, mut servers) = (Vec::new(), Vec::new(), Vec::new());
++   for button in all {
++      let palette = mana_theme::sunbird_palette();
++      let tint = button.active.then(|| if button.danger { palette.danger } else { palette.accent });
++      let icon = if button.arrow { icon_path(ARROW) } else { button.icon.as_deref().and_then(icon_path) };
++      if button.place == "servers" {
++         if !button.arrow {
++            servers.push(server_list::Button {
++               id: button.id,
++               label: button.label,
++               ghost: false,
++               icon,
++               tint: tint.map(|tint| mana_theme::color_to_hsla(tint, None)),
++            });
++         }
++         continue;
++      }
++      let row = if button.place == "account" { &mut account } else { &mut title_bar };
++      row.push(buttons::Button {
++         picker: None,
++         arrow: button.arrow,
++         id: button.id,
++         label: button.label,
++         background: (button.active && button.danger && button.place == "account").then_some(DIMMED),
++         tint: tint.map(mana_theme::color_to_argb),
++         icon,
++      });
++   }
++   buttons::replace(buttons::Place::Account, account);
++   buttons::replace(buttons::Place::TitleBar, title_bar);
++   server_list::replace(servers);
++}
++
++/// A press on a plugin's button, off Discord's own threads.
++pub(crate) fn pressed(id: u64) {
++   if let Some(plugin) = phoenix_runtime::jisr::press(id) {
++      gpui::open_plugin(&plugin);
++   }
++}
++
++/// Hooks User Settings and what its pages draw with, and nothing else of Discord's.
++///
++/// Jisr's build. It leaves the access gate and the build's expiry as Discord ships them.
++pub fn prepare_pages(home: &Path) -> Result<(), String> {
++   use health::{critical, feature, require};
++
++   phoenix_runtime::set_platform(&Desktop);
++   let image = phoenix_runtime::target().map_err(|err| err.to_string())?;
++   located::load(&image, home);
++   let ix = located::LazyIndex::new(&image);
++   located::prefetch(&ix);
++   settings::install(&image, &ix);
++   critical("gpui", require(gpui::located(), "GPUI builders did not decode"));
++   critical("settings", require(settings::hooked(), "the settings section render is not hooked"));
++   critical("sidebar", require(settings::has_sidebar_pages(), "the settings sidebar did not decode"));
++   feature("targeted_redraw", || redraw::install(&image, &ix));
++   modal::install(&image, &ix);
++   feature("modal_dismiss", || modal::install_dismiss(&ix));
++   critical("modal", require(modal::hooked(), "Workspace::render_overlays is not hooked"));
++   feature("mana_theme", || mana_theme::install(&image, &ix));
++   feature("os_redraw", || Os::install(&image, &ix));
++   gpui::locate_svg(&ix);
++   feature("icons", || icons::install(&image, &ix));
++   feature("button_rows", || buttons::install_rows(&image, &ix));
++   feature("server_list", || server_list::install(&image, &ix));
++   located::save();
++   drop(ix);
++   phoenix_runtime::jisr::on_change(settings::refresh);
++   phoenix_ui_desktop::show_in_app(|title, body| {
++      notices::show(notices::Notice::plain("Jisr", title, body)).is_some()
++   });
++   phoenix_runtime::jisr::follow(draw_buttons, |title, body| {
++      // The first can come before Discord has drawn anything to show it on
++      let _ = notices::show_when_ready(
++         notices::Notice::plain("Jisr", title, Some(body).filter(|body| !body.is_empty())),
++         Duration::from_secs(60),
++      );
++   }, |title, parts| {
++      let sections = parts
++         .into_iter()
++         .map(|(title, text)| modal::ModalSection::Text { title, text })
++         .collect();
++      modal::open_page(modal::PageModalSpec { title, sections, frames: Vec::new() });
++   });
++   let failed = health::snapshot().critical_failures();
++   if failed.is_empty() {
++      return Ok(());
++   }
++   Err(failed.iter().map(|patch| patch.name).collect::<Vec<_>>().join(", "))
++}
++
+ /// The target and its swapped gateway registry, once [`prepare`] hooked them.
+ static PREPARED: Mutex<Option<(Image<'static>, &'static GatewayRegistry)>> = Mutex::new(None);
+ 
+@@ -1184,6 +1292,7 @@ impl Platform for Desktop {
+             let icon = button.icon.as_ref().and_then(icons::path);
+             buttons::set(place, buttons::Button {
+                picker: None,
++               arrow: false,
+                id,
+                label,
+                tint,
+@@ -1208,11 +1317,14 @@ impl Platform for Desktop {
+                id,
+                label,
+                ghost: button.style == ButtonStyle::Ghost,
++               icon: None,
++               tint: None,
+             });
+          },
+          Some(MountSlot::GifPicker) => gif_picker::set_button(
+             buttons::Button {
+                picker: None,
++               arrow: false,
+                id,
+                label,
+                tint,
+@@ -2799,11 +2911,15 @@ fn install_update(
+ fn open_url(url: &str) -> Result<(), UiRefusal> {
+    // Windows may route discord:// to another client. Phoenix forwards a link
+    // passed on its command line to the running window.
+-   #[cfg(windows)]
++   // On Linux the system's handler for discord:// is another Discord, without Jisr.
++   #[cfg(any(windows, target_os = "linux"))]
+    if url.strip_prefix("discord://-/users/").is_some_and(|id| id.parse::<u64>().is_ok()) {
+       return std::env::current_exe()
+-         .and_then(|exe| std::process::Command::new(exe).arg(url).spawn())
+-         .map(drop)
++         .and_then(|exe| {
++            // It only passes the link on, so it needs nothing of ours
++            std::process::Command::new(exe).arg(url).env_remove("LD_PRELOAD").env_remove("JISR_UI").spawn()
++         })
++         .map(|mut child| drop(std::thread::spawn(move || child.wait())))
+          .map_err(|_| UiRefusal::Failed);
+    }
+    phoenix_ui_desktop::open_url(url).map_err(|err| {
+diff --git a/crates/runtime-desktop/src/modal.rs b/crates/runtime-desktop/src/modal.rs
+index 92a62f4..7ce9343 100644
+--- a/crates/runtime-desktop/src/modal.rs
++++ b/crates/runtime-desktop/src/modal.rs
+@@ -215,6 +215,11 @@ pub enum ModalSection {
+       title: Option<String>,
+       text:  String,
+    },
++   /// Pictures of people. A press on one opens their profile.
++   People {
++      title:  String,
++      people: Vec<phoenix_runtime::jisr::Person>,
++   },
+    Notice {
+       title:  String,
+       text:   String,
+@@ -2660,7 +2665,7 @@ fn run_action(action: ModalAction, app: *mut c_void) {
+          let download = Arc::new(());
+          set_install_status(FieldStatus::Working(Arc::clone(&download)));
+          std::thread::spawn(move || {
+-            let result = phoenix_runtime::install(&url);
++            let result = phoenix_runtime::jisr::install(&url);
+             let error = result.as_ref().err().map(ToString::to_string);
+             if active_modal().finish_install(&download, error) {
+                refresh_overlays();
+@@ -4651,6 +4656,9 @@ fn build_page_body(
+                setting_row(&field.title, description.as_deref(), control)?,
+             );
+          },
++         ModalSection::People { title, people } => {
++            body = gpui::push_div(body, people_block(title, people)?);
++         },
+          ModalSection::Buttons { title, buttons } => {
+             let mut block = titled_block(8.0, None, title.as_deref())?;
+             let mut row = gpui::h_row(8.0, frame.align == SectionAlign::Spread)?;
+@@ -6540,6 +6548,51 @@ pub fn scrollable(mut div: RawDiv, id: &str, max_px: f32) -> RawDiv {
+    }
+ }
+ 
++/// Round pictures in a row, as on Equicord's plugin pages, and the names of those without one.
++fn people_block(title: &str, people: &[phoenix_runtime::jisr::Person]) -> Option<RawDiv> {
++   const FACE_PX: f32 = 32.0;
++   const ALIGN_CENTER: u8 = 4;
++   let palette = crate::mana_theme::sunbird_palette();
++   let block = titled_block(8.0, None, Some(title))?;
++   let mut row = gpui::h_row(8.0, false)?;
++   gpui::style_div(&mut row, |s| {
++      s.set(s.at.flex_wrap, FLEX_WRAP);
++      s.set(s.at.align_items, ALIGN_CENTER);
++   });
++   for person in people {
++      let mut face = gpui::h_row(0.0, false)?;
++      gpui::style_div(&mut face, |s| {
++         s.length(s.at.size[0], gpui_px(FACE_PX));
++         s.length(s.at.size[1], gpui_px(FACE_PX));
++         s.lengths(&s.at.corner_radii, gpui_px(FACE_PX / 2.0));
++         // Shows until the picture has loaded
++         s.solid_background(crate::mana_theme::color_to_hsla(palette.bg_surface, None));
++      });
++      let picture = person.avatar.as_deref().and_then(|url| gpui::image_any(url, FACE_PX, FACE_PX, FACE_PX / 2.0));
++      match (person.id, picture) {
++         (Some(id), Some(mut picture)) if id != 0 => {
++            gpui::push_any(&mut face, &mut picture);
++            let face = gpui::markup::opens_profile(face, id);
++            let element = format!("jisr-author-{id}");
++            if let Some(mut face) = crate::composer::buttons::with_tooltip(face, &element, &person.name) {
++               gpui::push_any(&mut row, &mut face);
++            }
++         },
++         _ => {
++            let mut line = gpui::raw_div()?;
++            gpui::style_div(&mut line, |s| {
++               s.length(s.at.font_size, gpui_px(14.0));
++               s.hsla(s.at.text_color, crate::mana_theme::color_to_hsla(palette.text_muted, None));
++            });
++            let mut name = gpui::str_to_any(&person.name)?;
++            gpui::push_any(&mut line, &mut name);
++            row = gpui::push_div(row, line);
++         },
++      }
++   }
++   Some(gpui::push_div(block, row))
++}
++
+ /// A column `gap` apart headed by `label` and a muted `description`, the
+ /// description only when not empty.
+ fn titled_block(gap: f32, label: Option<&str>, description: Option<&str>) -> Option<RawDiv> {
+diff --git a/crates/runtime-desktop/src/server_list.rs b/crates/runtime-desktop/src/server_list.rs
+index 1beaa54..4c248ba 100644
+--- a/crates/runtime-desktop/src/server_list.rs
++++ b/crates/runtime-desktop/src/server_list.rs
+@@ -44,7 +44,6 @@ use crate::{
+       v_stack,
+       write_any,
+    },
+-   js,
+    mana_theme::{
+       color_to_hsla,
+       sunbird_palette,
+@@ -57,6 +56,9 @@ pub struct Button {
+    pub id:    u64,
+    pub label: String,
+    pub ghost: bool,
++   /// Drawn in place of the label, which the tooltip then shows.
++   pub icon:  Option<&'static str>,
++   pub tint:  Option<[f32; 4]>,
+ }
+ 
+ /// `fn(out, &Rail, index, u32, bool, window, cx) -> out`, with one more
+@@ -150,10 +152,6 @@ pub fn install(image: &Image<'static>, ix: &crate::located::LazyIndex<'_>) {
+    } {
+       let _ = ORIGINAL.set(original);
+       log::info!("server list: hooked the entries @ {entries:#x}");
+-      crate::folder_column::install(image, ix);
+-      crate::rail_row::install(image, ix);
+-      crate::folder_toggle::install(ix);
+-      crate::server_icon::install(ix);
+    }
+ }
+ 
+@@ -176,6 +174,12 @@ pub fn set(button: Button) {
+    invalidate();
+ }
+ 
++/// Draws `buttons`, in their order, instead of what was there.
++pub fn replace(buttons: Vec<Button>) {
++   *BUTTONS.lock().unwrap_or_else(PoisonError::into_inner) = buttons;
++   remeasure();
++}
++
+ pub fn remove(ids: &[u64]) {
+    let mut buttons = BUTTONS.lock().unwrap_or_else(PoisonError::into_inner);
+    let before = buttons.len();
+@@ -336,7 +340,12 @@ fn decorate(sret: *mut RawAnyElement) {
+    }
+    let mut first = true;
+    for button in buttons.iter() {
+-      if let Some(mut pill) = pill(button) {
++      if let Some(tile) = tile(button) {
++         let id = format!("jisr-server-list-{}", button.id);
++         if let Some(mut tile) = crate::composer::buttons::with_tooltip(tile, &id, &button.label) {
++            push_any(&mut column, &mut tile);
++         }
++      } else if let Some(mut pill) = pill(button) {
+          if row && first {
+             style_div(&mut pill, crate::rail_row::next_to_home);
+          }
+@@ -349,6 +358,29 @@ fn decorate(sret: *mut RawAnyElement) {
+    crate::health::slot_drawn(phoenix_runtime::MountSlot::ServerList);
+ }
+ 
++/// A button the size and shape of a server's icon, holding one of ours.
++fn tile(button: &Button) -> Option<RawDiv> {
++   const ICON_PX: f32 = 22.0;
++   const RADIUS_PX: f32 = 14.0;
++   let palette = sunbird_palette();
++   let color = button.tint.unwrap_or_else(|| color_to_hsla(palette.icon, None));
++   let mut icon = gpui::svg_any(button.icon?, gpui_px(ICON_PX), color)?;
++   let mut tile = h_row(0.0, false)?;
++   style_div(&mut tile, |s| {
++      s.length(s.at.size[0], gpui_px(BUTTON_PX));
++      s.length(s.at.size[1], gpui_px(BUTTON_PX));
++      s.lengths(&s.at.corner_radii, gpui_px(RADIUS_PX));
++      s.set(s.at.justify_content, JUSTIFY_CENTER);
++      s.set(s.at.align_items, ALIGN_CENTER);
++      s.set(s.at.mouse_cursor, CURSOR_POINTING_HAND);
++      s.solid_background(color_to_hsla(palette.bg_surface, None));
++   });
++   push_any(&mut tile, &mut icon);
++   // The id is never 0, so the data pointer is never null.
++   modal::listen_mouse_down(&mut tile, button.id as *mut u8, &PRESS_VTBL);
++   Some(tile)
++}
++
+ /// A button as wide as a server's icon, its label small and centered on the
+ /// surface the server list's own controls use, or on none for a ghost.
+ fn pill(button: &Button) -> Option<RawDiv> {
+@@ -453,11 +485,7 @@ fn worker() -> Option<&'static mpsc::Sender<u64>> {
+       .name("sunbird-server-list".to_owned())
+       .spawn(move || {
+          while let Ok(id) = rx.recv() {
+-            if id & phoenix_runtime::wasm::OWNED != 0 {
+-               phoenix_runtime::wasm_button_pressed(id);
+-            } else if let Some(engine) = phoenix_runtime::engine() {
+-               js::ui::press_server_list_button(&engine, id);
+-            }
++            crate::pressed(id);
+          }
+       });
+    match spawned {
+diff --git a/crates/runtime-desktop/src/settings.rs b/crates/runtime-desktop/src/settings.rs
+index 8ebcbf2..bf86708 100644
+--- a/crates/runtime-desktop/src/settings.rs
++++ b/crates/runtime-desktop/src/settings.rs
+@@ -80,8 +80,8 @@ const MAX_ENTRY: usize = 0x200;
+ const MAX_CLOSURE: usize = 0x40;
+ 
+ /// The Sunbird category's key and label in the sidebar.
+-const SECTION_KEY: &CStr = c"SUNBIRD_SETTINGS_SECTION";
+-const SECTION_TEXT: &CStr = c"Sunbird Settings";
++const SECTION_KEY: &CStr = c"JISR_SETTINGS_SECTION";
++const SECTION_TEXT: &CStr = c"Jisr Settings";
+ 
+ /// `host::section`'s render shape.
+ type RenderFn = unsafe extern "C" fn(
+diff --git a/crates/runtime/src/jisr.rs b/crates/runtime/src/jisr.rs
+new file mode 100644
+index 0000000..c1ff7a8
+--- /dev/null
++++ b/crates/runtime/src/jisr.rs
+@@ -0,0 +1,521 @@
++//! Jisr's side of the settings pages: the plugins it runs, read from and changed through its panel
++//! on loopback. Nothing here runs plugins or touches Discord.
++
++use std::{
++   collections::BTreeSet,
++   io::{Read as _, Write as _},
++   net::TcpStream,
++   sync::{Mutex, OnceLock, PoisonError},
++   time::{Duration, Instant},
++};
++
++use serde_json::{Value, json};
++
++use crate::{Choice, Chosen, Control, Header, PluginInfo, PluginState, Setting};
++
++struct Panel {
++   port: u16,
++   key:  String,
++}
++
++/// From `JISR_UI=port:key`.
++static PANEL: OnceLock<Option<Panel>> = OnceLock::new();
++static STATE: Mutex<Value> = Mutex::new(Value::Null);
++static ASKED: Mutex<Option<Instant>> = Mutex::new(None);
++/// Redraws the page, set by the desktop runtime.
++static CHANGED: OnceLock<fn()> = OnceLock::new();
++
++pub fn on_change(redraw: fn()) {
++   let _ = CHANGED.set(redraw);
++   // Read once before anyone opens the page, so it never opens empty
++   refresh();
++}
++
++fn panel() -> Option<&'static Panel> {
++   PANEL
++      .get_or_init(|| {
++         let both = std::env::var("JISR_UI").ok()?;
++         let (port, key) = both.split_once(':')?;
++         Some(Panel { port: port.parse().ok()?, key: key.to_owned() })
++      })
++      .as_ref()
++}
++
++fn call(route: &str, body: Option<&Value>) -> Result<Value, String> {
++   let panel = panel().ok_or("Jisr is not running")?;
++   let mut socket = TcpStream::connect(("127.0.0.1", panel.port)).map_err(|err| err.to_string())?;
++   // `buttons` answers when one changes, or after 25 seconds
++   let wait = Some(Duration::from_secs(match route {
++      "update" => 180,
++      "buttons" => 40,
++      _ => 20,
++   }));
++   let _ = socket.set_read_timeout(wait);
++   let _ = socket.set_write_timeout(wait);
++   let text = body.map(Value::to_string).unwrap_or_default();
++   write!(
++      socket,
++      "{} /api/{route} HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nX-Jisr-Key: {}\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{text}",
++      if body.is_some() { "POST" } else { "GET" },
++      panel.port,
++      panel.key,
++      text.len(),
++   )
++   .map_err(|err| err.to_string())?;
++   let mut answer = Vec::new();
++   socket.take(16 << 20).read_to_end(&mut answer).map_err(|err| err.to_string())?;
++   let at = answer.windows(4).position(|four| four == b"\r\n\r\n").ok_or("no answer")?;
++   let value = serde_json::from_slice::<Value>(&answer[at + 4..]).map_err(|err| err.to_string())?;
++   match value["error"].as_str() {
++      Some(err) => Err(err.to_owned()),
++      None => Ok(value),
++   }
++}
++
++fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
++   mutex.lock().unwrap_or_else(PoisonError::into_inner)
++}
++
++fn keep(mut fresh: Value) {
++   if !fresh["plugins"].is_array() {
++      return;
++   }
++   // It changes with every line logged, and the page doesn't show it
++   fresh["log"] = Value::Null;
++   let mut state = lock(&STATE);
++   let changed = *state != fresh;
++   *state = fresh;
++   drop(state);
++   if changed && let Some(redraw) = CHANGED.get() {
++      redraw();
++   }
++}
++
++fn refresh() {
++   std::thread::spawn(|| match call("state", None) {
++      Ok(fresh) => keep(fresh),
++      Err(err) => log::warn!("jisr: {err}"),
++   });
++}
++
++/// What is known now. Asks again behind the page's back when that is over two seconds old.
++pub fn state() -> Value {
++   {
++      let mut asked = lock(&ASKED);
++      if asked.is_none_or(|at| at.elapsed() > Duration::from_secs(2)) {
++         *asked = Some(Instant::now());
++         refresh();
++      }
++   }
++   lock(&STATE).clone()
++}
++
++/// Shows the change at once, then makes it.
++fn change(edit: impl FnOnce(&mut Value), route: &'static str, body: Value) {
++   edit(&mut lock(&STATE));
++   *lock(&ASKED) = Some(Instant::now());
++   std::thread::spawn(move || match call(route, Some(&body)) {
++      Ok(fresh) => keep(fresh),
++      Err(err) => {
++         log::warn!("jisr: {route}: {err}");
++         refresh();
++      },
++   });
++}
++
++fn text(value: &Value) -> String {
++   match value {
++      Value::String(text) => text.clone(),
++      Value::Null => String::new(),
++      other => other.to_string(),
++   }
++}
++
++fn setting(key: &str, spec: &Value, value: &Value) -> Option<Setting> {
++   let value = if value.is_null() { &spec["default"] } else { value };
++   let number = |value: &Value, or: f64| value.as_f64().unwrap_or(or);
++   let control = match spec["type"].as_str()? {
++      "switch" => Control::Switch(value == &json!(true)),
++      "text" | "lines" => Control::Text(text(value)),
++      "number" => Control::Number(number(value, 0.0)),
++      "slider" => {
++         let (min, max) = (number(&spec["min"], 0.0), number(&spec["max"], 100.0));
++         Control::Slider { value: number(value, min), min, max, step: number(&spec["step"], (max - min) / 100.0) }
++      },
++      "select" => Control::Select {
++         options: spec["options"]
++            .as_array()?
++            .iter()
++            .map(|option| Choice { value: option["value"].to_string(), label: text(&option["label"]) })
++            .collect(),
++         chosen:  value.to_string(),
++      },
++      _ => return None,
++   };
++   let title = text(&spec["title"]);
++   Some(Setting {
++      key: key.to_owned(),
++      title: if title.is_empty() { key.to_owned() } else { title },
++      description: Some(text(&spec["description"])).filter(|text| !text.is_empty()),
++      multiline: spec["type"] == "lines",
++      control,
++   })
++}
++
++pub fn plugins() -> Vec<PluginInfo> {
++   let state = state();
++   let mut all = state["plugins"]
++      .as_array()
++      .into_iter()
++      .flatten()
++      .map(|plugin| PluginInfo {
++         name:        text(&plugin["name"]),
++         state:       match (plugin["on"] == json!(true), plugin["error"].as_str()) {
++            (false, _) => PluginState::Off,
++            (true, Some(err)) => PluginState::Failed(err.to_owned()),
++            (true, None) => PluginState::On,
++         },
++         installed:   plugin["user"] == json!(true),
++         header:      Header {
++            description: Some(text(&plugin["description"])),
++            version: Some(text(&plugin["version"])),
++            author: Some(text(&plugin["author"])),
++            ..Header::default()
++         },
++         settings:    plugin["settings"]
++            .as_object()
++            .into_iter()
++            .flatten()
++            .filter_map(|(key, spec)| setting(key, spec, &plugin["values"][key]))
++            .collect(),
++         permissions: Vec::new(),
++      })
++      .collect::<Vec<_>>();
++   all.sort_by_key(|plugin| plugin.name.to_lowercase());
++   all
++}
++
++/// The entry of the plugin shown as `name`.
++fn with<T>(state: &mut Value, name: &str, run: impl FnOnce(&mut Value) -> T) -> Option<T> {
++   state["plugins"].as_array_mut()?.iter_mut().find(|plugin| plugin["name"] == name).map(run)
++}
++
++fn id(name: &str) -> Option<String> {
++   with(&mut lock(&STATE), name, |plugin| text(&plugin["id"]))
++}
++
++/// Someone behind a plugin.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct Person {
++   pub name:   String,
++   /// Their Discord account, if they gave it.
++   pub id:     Option<u64>,
++   pub avatar: Option<String>,
++}
++
++/// What `faces` answered, by account id.
++static FACES: Mutex<Value> = Mutex::new(Value::Null);
++
++/// Who wrote plugin `name`, and whose work it follows. Pictures come later, through `redraw`,
++/// the first time they are asked for.
++pub fn people(name: &str, redraw: impl FnOnce() + Send + 'static) -> [Vec<Person>; 2] {
++   let state = lock(&STATE).clone();
++   let plugin = state["plugins"].as_array().into_iter().flatten().find(|plugin| plugin["name"] == name);
++   let faces = lock(&FACES).clone();
++   let mut missing = Vec::new();
++   let both = ["authors", "based_on"].map(|list| {
++      plugin
++         .and_then(|plugin| plugin[list].as_array())
++         .into_iter()
++         .flatten()
++         .map(|person| {
++            let id = person["id"].as_str();
++            let avatar = id.and_then(|id| faces[id]["avatar"].as_str()).map(str::to_owned);
++            if let (Some(id), None) = (id, &avatar) {
++               missing.push(id.to_owned());
++            }
++            Person { name: text(&person["name"]), id: id.and_then(|id| id.parse().ok()), avatar }
++         })
++         .collect()
++   });
++   if !missing.is_empty() {
++      std::thread::spawn(move || match call("faces", Some(&json!({ "ids": missing }))) {
++         Ok(Value::Object(fresh)) => {
++            let mut faces = lock(&FACES);
++            if !faces.is_object() {
++               *faces = json!({});
++            }
++            let mut found = false;
++            for (id, face) in fresh {
++               found |= face["avatar"].is_string();
++               faces[id] = face;
++            }
++            drop(faces);
++            // Only when something came, or a failure would ask again forever
++            if found {
++               redraw();
++            }
++         },
++         Ok(_) => {},
++         Err(err) => log::warn!("jisr: faces: {err}"),
++      });
++   }
++   both
++}
++
++/// Where plugin `name` lives: a button's label and the address it opens.
++pub fn links(name: &str) -> Vec<(&'static str, String)> {
++   let state = lock(&STATE).clone();
++   let plugin = state["plugins"].as_array().into_iter().flatten().find(|plugin| plugin["name"] == name);
++   [("GitHub", "source"), ("Website", "website")]
++      .into_iter()
++      .filter_map(|(label, key)| {
++         let address = plugin?[key].as_str().filter(|address| address.starts_with("https://"))?;
++         Some((label, address.to_owned()))
++      })
++      .collect()
++}
++
++/// Puts plugin `name`'s settings back to how it came.
++pub fn reset(name: &str) -> Result<(), String> {
++   let id = id(name).ok_or("It is gone")?;
++   keep(call("reset", Some(&json!({ "id": id })))?);
++   Ok(())
++}
++
++/// What a plugin asks for, in words, and the commands it adds.
++pub fn details(name: &str) -> Vec<String> {
++   let state = lock(&STATE).clone();
++   let Some(plugin) = state["plugins"].as_array().into_iter().flatten().find(|plugin| plugin["name"] == name) else {
++      return Vec::new();
++   };
++   let mut out = Vec::new();
++   let can = plugin["permissions"]
++      .as_array()
++      .into_iter()
++      .flatten()
++      .filter_map(|permission| {
++         Some(match permission.as_str()? {
++            "gateway" => "see and change Discord events",
++            "messages" => "edit your messages before they are sent",
++            "requests" => "intercept the app's requests",
++            "rest" => "act on Discord as you",
++            "fetch" => "connect to other sites",
++            _ => return None,
++         })
++      })
++      .collect::<Vec<_>>();
++   if !can.is_empty() {
++      out.push(format!("Can {}", can.join(", ")));
++   }
++   for command in plugin["commands"].as_array().into_iter().flatten() {
++      out.push(format!("{}{}  {}", text(&state["prefix"]), text(&command["name"]), text(&command["description"])));
++   }
++   out
++}
++
++pub fn set_enabled(name: &str, on: bool) {
++   let Some(id) = id(name) else { return };
++   change(
++      |state| {
++         with(state, name, |plugin| plugin["on"] = json!(on));
++      },
++      "toggle",
++      json!({ "id": id, "on": on }),
++   );
++}
++
++pub fn set_setting(name: &str, key: &str, chosen: &Chosen) {
++   let Some(id) = id(name) else { return };
++   let mut value = json!(chosen);
++   let mut state = lock(&STATE);
++   with(&mut state, name, |plugin| {
++      // A select's values are kept as JSON text, so 1 and "1" stay apart
++      if plugin["settings"][key]["type"] == "select"
++         && let Some(real) = value.as_str().and_then(|text| serde_json::from_str(text).ok())
++      {
++         value = real;
++      }
++      if !plugin["values"].is_object() {
++         plugin["values"] = json!({});
++      }
++      plugin["values"][key] = value.clone();
++   });
++   drop(state);
++   change(|_| {}, "setting", json!({ "id": id, "key": key, "value": value }));
++}
++
++/// One of Jisr's own switches, like `stereo`.
++pub fn option(key: &str) -> bool {
++   lock(&STATE)[key] == json!(true)
++}
++
++pub fn set_option(key: &str, on: bool) {
++   change(|state| state[key] = json!(on), "option", json!({ "key": key, "value": on }));
++}
++
++pub fn version() -> String {
++   text(&lock(&STATE)["version"])
++}
++
++pub fn update() -> Result<String, String> {
++   let report = call("update", Some(&json!({})))?;
++   refresh();
++   let lines = report["report"].as_array().into_iter().flatten().map(text).collect::<Vec<_>>();
++   Ok(if lines.is_empty() { "Everything is up to date".to_owned() } else { lines.join("\n") })
++}
++
++/// The name of what arrived that was not there before.
++fn arrived(route: &str, body: &Value) -> Result<String, String> {
++   let names = || plugins_now().collect::<BTreeSet<_>>();
++   let before = names();
++   keep(call(route, Some(body))?);
++   Ok(names().difference(&before).next().map_or_else(|| "Plugin updated".to_owned(), |name| format!("Added {name}. Turn it on when you are ready")))
++}
++
++fn plugins_now() -> impl Iterator<Item = String> {
++   let state = lock(&STATE).clone();
++   state["plugins"].as_array().into_iter().flatten().map(|plugin| text(&plugin["name"])).collect::<Vec<_>>().into_iter()
++}
++
++pub fn install(url: &str) -> Result<String, String> {
++   arrived("install", &json!({ "url": url }))
++}
++
++pub fn install_file(name: &str, bytes: &[u8]) -> Result<String, String> {
++   let code = std::str::from_utf8(bytes).map_err(|_| "This is not a .js plugin")?;
++   arrived("upload", &json!({ "name": name, "code": code }))
++}
++
++pub fn uninstall(name: &str) -> Result<(), String> {
++   let id = id(name).ok_or("It is already gone")?;
++   keep(call("remove", Some(&json!({ "id": id })))?);
++   Ok(())
++}
++
++/// A plugin's button in Discord, or the arrow beside one.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct Button {
++   /// Never 0, and the same for as long as Discord runs.
++   pub id:     u64,
++   /// `account`, `servers` or `titlebar`.
++   pub place:  String,
++   pub label:  String,
++   /// One of Discord's icons by name, or an SVG.
++   pub icon:   Option<String>,
++   pub active: bool,
++   pub danger: bool,
++   pub arrow:  bool,
++}
++
++enum Target {
++   Press { plugin: String, button: String },
++   /// The plugin's id, whose settings the arrow opens.
++   Options(String),
++}
++
++/// What each button id does, by its place in the list plus one.
++static TARGETS: Mutex<Vec<Target>> = Mutex::new(Vec::new());
++
++fn target_id(plugin: &str, button: &str, options: bool) -> u64 {
++   let mut targets = lock(&TARGETS);
++   let at = targets.iter().position(|target| match target {
++      Target::Press { plugin: p, button: b } => !options && p == plugin && b == button,
++      Target::Options(p) => options && p == plugin,
++   });
++   let at = at.unwrap_or_else(|| {
++      targets.push(if options {
++         Target::Options(plugin.to_owned())
++      } else {
++         Target::Press { plugin: plugin.to_owned(), button: button.to_owned() }
++      });
++      targets.len() - 1
++   });
++   at as u64 + 1
++}
++
++fn drawn(all: &Value) -> Vec<Button> {
++   let mut out = Vec::new();
++   for button in all.as_array().into_iter().flatten() {
++      let (plugin, id) = (text(&button["plugin"]), text(&button["id"]));
++      let one = Button {
++         id: target_id(&plugin, &id, false),
++         place: text(&button["place"]),
++         label: text(&button["label"]),
++         icon: button["icon"].as_str().map(str::to_owned),
++         active: button["active"] == json!(true),
++         danger: button["danger"] == json!(true),
++         arrow: false,
++      };
++      let arrow = (button["options"] == json!(true)).then(|| Button {
++         id: target_id(&plugin, &id, true),
++         label: format!("{} Options", one.label),
++         icon: Some("ChevronSmallDown".to_owned()),
++         active: false,
++         danger: false,
++         arrow: true,
++         ..one.clone()
++      });
++      out.push(one);
++      out.extend(arrow);
++   }
++   out
++}
++
++/// Keeps `draw` told about the running plugins' buttons, and hands `tell` what plugins say.
++pub fn follow(draw: fn(Vec<Button>), tell: fn(&str, &str), open: fn(String, Vec<(Option<String>, String)>)) {
++   if panel().is_none() {
++      return;
++   }
++   let _ = std::thread::Builder::new().name("jisr-buttons".to_owned()).spawn(move || {
++      let mut seen = Value::Null;
++      loop {
++         match call("buttons", Some(&json!({ "seen": seen }))) {
++            Ok(mut fresh) => {
++               for said in fresh["toasts"].as_array().into_iter().flatten() {
++                  if let Some(parts) = said["page"].as_array() {
++                     let parts = parts
++                        .iter()
++                        .map(|part| (part["title"].as_str().map(str::to_owned), text(&part["text"])))
++                        .collect();
++                     open(text(&said["title"]), parts);
++                     continue;
++                  }
++                  tell(&text(&said["title"]), &text(&said["text"]));
++               }
++               let fresh = fresh["buttons"].take();
++               if fresh != seen {
++                  draw(drawn(&fresh));
++                  seen = fresh;
++               }
++            },
++            Err(err) => {
++               log::warn!("jisr: buttons: {err}");
++               std::thread::sleep(Duration::from_secs(3));
++            },
++         }
++      }
++   });
++}
++
++/// Runs what button `id` does. Answers the name of the plugin whose settings to open, for an arrow.
++pub fn press(id: u64) -> Option<String> {
++   let targets = lock(&TARGETS);
++   match targets.get(usize::try_from(id).ok()?.checked_sub(1)?)? {
++      Target::Press { plugin, button } => {
++         let body = json!({ "plugin": plugin, "button": button });
++         drop(targets);
++         if let Err(err) = call("press", Some(&body)) {
++            log::warn!("jisr: press: {err}");
++         }
++         None
++      },
++      Target::Options(plugin) => {
++         let plugin = plugin.clone();
++         drop(targets);
++         let state = state();
++         let found = state["plugins"].as_array()?.iter().find(|entry| entry["id"] == plugin.as_str())?;
++         Some(text(&found["name"]))
++      },
++   }
++}
+diff --git a/crates/runtime/src/lib.rs b/crates/runtime/src/lib.rs
+index 29c4dfa..0984cec 100644
+--- a/crates/runtime/src/lib.rs
++++ b/crates/runtime/src/lib.rs
+@@ -53,6 +53,7 @@ pub mod fetch;
+ pub mod gateway;
+ pub mod highlight;
+ pub mod initial_plugins;
++pub mod jisr;
+ pub mod installer;
+ pub mod js;
+ pub mod local;
+@@ -877,12 +878,7 @@ pub fn toast(message: &str) {
+ /// Every plugin found at start, enabled or not.
+ #[must_use]
+ pub fn plugins() -> Vec<PluginInfo> {
+-   let mut plugins = engine().map_or_default(|engine| engine.plugins());
+-   if let Some(host) = wasm::host() {
+-      plugins.extend(host.plugins());
+-      plugins.sort_by(|left, right| left.name.cmp(&right.name));
+-   }
+-   plugins
++   jisr::plugins()
+ }
+ 
+ /// Whether the staff unlock is on.
+@@ -969,7 +965,7 @@ pub fn evaluate_capture(code: &str) -> Result<String, String> {
+ 
+ /// Turns a plugin on or off and remembers the choice across restarts.
+ pub fn set_enabled(name: &str, enabled: bool) {
+-   let _ = try_set_enabled(name, enabled);
++   jisr::set_enabled(name, enabled);
+ }
+ 
+ #[derive(Debug, flub::Error)]
+@@ -1003,16 +999,9 @@ fn plugins_changed() {
+ }
+ 
+ /// Sets one of a plugin's settings and remembers it across restarts.
++#[expect(clippy::needless_pass_by_value, reason = "what its callers hand over")]
+ pub fn set_setting(plugin: &str, key: &str, value: Chosen) {
+-   needs_restart(plugin);
+-   if let Some(host) = wasm_owner(plugin) {
+-      host.set_setting(plugin, key, value);
+-      save_choices();
+-      return;
+-   }
+-   if let Some(engine) = engine() {
+-      engine.set_setting(plugin, key, value);
+-   }
++   jisr::set_setting(plugin, key, &value);
+ }
+ 
+ /// Plugins that asked for a restart, or declare `restart` and were installed,
+diff --git a/crates/sigs/src/locate/settings.rs b/crates/sigs/src/locate/settings.rs
+index c2e76b2..b050aa7 100644
+--- a/crates/sigs/src/locate/settings.rs
++++ b/crates/sigs/src/locate/settings.rs
+@@ -354,7 +354,7 @@ pub fn settings_section(ix: &Index<'_>) -> Found<Section> {
+ 
+    let privacy = ix.literal(b"privacy-loading");
+    let renderers =
+-      if privacy.is_empty() && matches!(ix.isa, crate::index::Isa::X86_64 { win64: true }) {
++      if privacy.is_empty() && matches!(ix.isa, crate::index::Isa::X86_64 { .. }) {
+          ix.literal(b"accessibility-loading")
+             .and(&ix.literal(b"developer-options-loading"))
+       } else {
+@@ -1119,7 +1119,7 @@ const PAGE_SETTERS: usize = 3;
+ /// before the page-changed handler. The sidebar setter forwards its three
+ /// arguments to the writer and then calls the handler with state and cx.
+ fn split_page_setter(ix: &Index<'_>, handler: &Func<'_>, offset: isize) -> Option<usize> {
+-   if !matches!(ix.isa, crate::index::Isa::X86_64 { win64: true }) {
++   if !matches!(ix.isa, crate::index::Isa::X86_64 { .. }) {
+       return None;
+    }
+    // The writer receives the page in the register the handler receives cx in.
+@@ -1163,7 +1163,8 @@ fn split_page_setter(ix: &Index<'_>, handler: &Func<'_>, offset: isize) -> Optio
+             Op::Load {
+                base,
+                offset: at,
+-               size: 1,
++               // Linux x64 2.0.102204 reads it with its neighbours
++               size: 1 | 4,
+                ..
+             } if at == offset && holds(base) => read = true,
+             Op::Store {

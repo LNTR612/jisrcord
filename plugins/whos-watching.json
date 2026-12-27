@@ -1,0 +1,23 @@
+{
+  "name": "WhosWatching",
+  "description": "مين يتابع بثك · Who is watching your stream",
+  "authors": [
+    {
+      "name": "LNTR612"
+    },
+    {
+      "name": "9at00"
+    }
+  ],
+  "based_on": [
+    {
+      "name": "fres",
+      "id": "843448897737064448"
+    },
+    {
+      "name": "thororen",
+      "id": "848339671629299742"
+    }
+  ],
+  "github": "https://github.com/Equicord/Equicord/tree/main/src/equicordplugins/whosWatching"
+}

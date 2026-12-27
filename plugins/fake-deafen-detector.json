@@ -1,0 +1,19 @@
+{
+  "name": "FakeDeafenDetector",
+  "description": "يعلّم 🚩 على اللي يتكلم وهو مبيّن مكتوم أو مدفّن · Flags people heard talking while they show as muted or deafened",
+  "authors": [
+    {
+      "name": "LNTR612"
+    },
+    {
+      "name": "9at00"
+    }
+  ],
+  "based_on": [
+    {
+      "name": "Nandak070",
+      "id": "1219803151180370021"
+    }
+  ],
+  "github": "https://github.com/Nanda070/Vencord-FakeDeafenDetector"
+}

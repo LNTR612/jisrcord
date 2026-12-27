@@ -1,0 +1,30 @@
+{
+  "name": "SilentTyping",
+  "description": "ما يبين للناس إنك تكتب · Others don't see that you are typing",
+  "authors": [
+    {
+      "name": "LNTR612"
+    },
+    {
+      "name": "9at00"
+    }
+  ],
+  "based_on": [
+    {
+      "name": "V",
+      "id": "343383572805058560"
+    },
+    {
+      "name": "rini"
+    },
+    {
+      "name": "Im_Banana",
+      "id": "635250116688871425"
+    },
+    {
+      "name": "Etorix",
+      "id": "94597845868355584"
+    }
+  ],
+  "github": "https://github.com/Equicord/Equicord/tree/main/src/plugins/silentTyping"
+}

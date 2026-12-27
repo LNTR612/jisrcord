@@ -1,0 +1,31 @@
+{
+  "name": "ViewRaw",
+  "description": "يطلع آخر رسالة بشكلها الخام · Shows the last message as Discord sent it",
+  "authors": [
+    {
+      "name": "LNTR612"
+    },
+    {
+      "name": "9at00"
+    }
+  ],
+  "based_on": [
+    {
+      "name": "King Fish",
+      "id": "499400512559382538"
+    },
+    {
+      "name": "V",
+      "id": "343383572805058560"
+    },
+    {
+      "name": "rad",
+      "id": "610945092504780823"
+    },
+    {
+      "name": "lillith <3",
+      "id": "799319081723232267"
+    }
+  ],
+  "github": "https://github.com/Equicord/Equicord/tree/main/src/plugins/viewRaw"
+}

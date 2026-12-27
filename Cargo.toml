@@ -1,0 +1,49 @@
+[package]
+name = "jisr"
+version = "0.8.2"
+authors = ["LNTR612", "9at00"]
+repository = "https://github.com/LNTR612/jisr-discordClient"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "A light client mod for Discord Phoenix: a local gateway that runs plugins"
+
+[features]
+# Sends all Discord traffic to a mock server. Never on in a release build.
+test-upstream = []
+
+[dependencies]
+anyhow = "1"
+base64 = "0.22"
+brotli-decompressor = "5"
+bytes = "1"
+flate2 = "1"
+futures-util = "0.3"
+http-body-util = "0.1"
+libc = "0.2"
+hyper = { version = "1", features = ["client", "server", "http1"] }
+hyper-util = { version = "0.1", features = ["tokio"] }
+rcgen = { version = "0.14", default-features = false, features = ["ring", "pem"] }
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "stream", "http2"] }
+rquickjs = "0.15"
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order", "raw_value"] }
+sha1 = "0.10"
+sha2 = "0.10"
+tar = { version = "0.4", default-features = false }
+tokio = { version = "1", features = ["rt-multi-thread", "net", "io-util", "sync", "time", "process", "macros", "signal"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
+webpki-roots = "1"
+webpki-root-certs = "1"
+zstd = { version = "0.13", default-features = false }
+
+[profile.release]
+opt-level = "s"
+lto = "fat"
+codegen-units = 1
+strip = true
+panic = "unwind"
+
+[profile.dev]
+opt-level = 1
+debug = 0

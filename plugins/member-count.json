@@ -1,0 +1,27 @@
+{
+  "name": "MemberCount",
+  "description": "عدد أعضاء السيرفر والمتصلين · How many members the server has",
+  "authors": [
+    {
+      "name": "LNTR612"
+    },
+    {
+      "name": "9at00"
+    }
+  ],
+  "based_on": [
+    {
+      "name": "V",
+      "id": "343383572805058560"
+    },
+    {
+      "name": "Commandtechno",
+      "id": "296776625432035328"
+    },
+    {
+      "name": "Apexo",
+      "id": "228548952687902720"
+    }
+  ],
+  "github": "https://github.com/Equicord/Equicord/tree/main/src/plugins/memberCount"
+}

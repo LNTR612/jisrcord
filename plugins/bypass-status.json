@@ -1,0 +1,19 @@
+{
+  "name": "BypassStatus",
+  "description": "ناس يوصلك إشعارهم حتى وأنت عدم إزعاج · People who reach you even on Do Not Disturb",
+  "authors": [
+    {
+      "name": "LNTR612"
+    },
+    {
+      "name": "9at00"
+    }
+  ],
+  "based_on": [
+    {
+      "name": "Inbestigator",
+      "id": "761777382041714690"
+    }
+  ],
+  "github": "https://github.com/Equicord/Equicord/tree/main/src/equicordplugins/bypassStatus"
+}

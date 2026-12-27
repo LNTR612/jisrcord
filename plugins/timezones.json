@@ -1,0 +1,23 @@
+{
+  "name": "Timezones",
+  "description": "تحفظ توقيت كل شخص وتشوف الساعة عنده · Saves people's time zones and shows their local time",
+  "authors": [
+    {
+      "name": "LNTR612"
+    },
+    {
+      "name": "9at00"
+    }
+  ],
+  "based_on": [
+    {
+      "name": "Syncxv",
+      "id": "549244932213309442"
+    },
+    {
+      "name": "creations",
+      "id": "209830981060788225"
+    }
+  ],
+  "github": "https://github.com/Equicord/Equicord/tree/main/src/equicordplugins/timezones"
+}

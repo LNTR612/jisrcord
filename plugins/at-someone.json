@@ -1,0 +1,19 @@
+{
+  "name": "AtSomeone",
+  "description": "اكتب @someone ويمنشن واحد عشوائي من اللي تكلموا في الشات · Write @someone to mention a random person who spoke in the channel",
+  "authors": [
+    {
+      "name": "LNTR612"
+    },
+    {
+      "name": "9at00"
+    }
+  ],
+  "based_on": [
+    {
+      "name": "Joona",
+      "id": "297410829589020673"
+    }
+  ],
+  "github": "https://github.com/Equicord/Equicord/tree/main/src/equicordplugins/atSomeone"
+}

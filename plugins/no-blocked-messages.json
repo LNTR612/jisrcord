@@ -1,0 +1,35 @@
+{
+  "name": "NoBlockedMessages",
+  "description": "يخفي رسايل وكتابة اللي حاظرهم بالكامل · Hides everything from people you blocked",
+  "authors": [
+    {
+      "name": "LNTR612"
+    },
+    {
+      "name": "9at00"
+    }
+  ],
+  "based_on": [
+    {
+      "name": "rushii",
+      "id": "295190422244950017"
+    },
+    {
+      "name": "Samu",
+      "id": "702973430449832038"
+    },
+    {
+      "name": "jamesbt365",
+      "id": "158567567487795200"
+    },
+    {
+      "name": "Elvyra",
+      "id": "708275751816003615"
+    },
+    {
+      "name": "Etorix",
+      "id": "94597845868355584"
+    }
+  ],
+  "github": "https://github.com/Equicord/Equicord/tree/main/src/plugins/noBlockedMessages"
+}

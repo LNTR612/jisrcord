@@ -1,0 +1,19 @@
+{
+  "name": "NormalizeMessageLinks",
+  "description": "يخلي روابط canary و ptb روابط عادية · Turns canary and ptb links into ordinary ones",
+  "authors": [
+    {
+      "name": "LNTR612"
+    },
+    {
+      "name": "9at00"
+    }
+  ],
+  "based_on": [
+    {
+      "name": "bb010g",
+      "id": "72791153467990016"
+    }
+  ],
+  "github": "https://github.com/Equicord/Equicord/tree/main/src/equicordplugins/normalizeMessageLinks"
+}

@@ -1,0 +1,12 @@
+{
+  "name": "Hello",
+  "description": "مثال: يرد على أمر، ويعدل رسالتك، ويسمع أحداث الصوت",
+  "authors": [
+    {
+      "name": "you",
+      "id": "123456789012345678"
+    }
+  ],
+  "github": "https://github.com/you/hello",
+  "website": "https://example.com"
+}

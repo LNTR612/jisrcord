@@ -1,0 +1,19 @@
+{
+  "name": "LastActive",
+  "description": "آخر مرة شفت الشخص يكتب أو يدخل صوت · When someone last wrote or was in voice",
+  "authors": [
+    {
+      "name": "LNTR612"
+    },
+    {
+      "name": "9at00"
+    }
+  ],
+  "based_on": [
+    {
+      "name": "Crxa",
+      "id": "711604934201704469"
+    }
+  ],
+  "github": "https://github.com/Equicord/Equicord/tree/main/src/equicordplugins/lastActive"
+}

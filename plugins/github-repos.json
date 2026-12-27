@@ -1,0 +1,27 @@
+{
+  "name": "GitHubRepos",
+  "description": "مشاريع الشخص في GitHub من حسابه المربوط · Someone's GitHub projects, from their linked account",
+  "authors": [
+    {
+      "name": "LNTR612"
+    },
+    {
+      "name": "9at00"
+    }
+  ],
+  "based_on": [
+    {
+      "name": "talhakf",
+      "id": "1140716160560676976"
+    },
+    {
+      "name": "Panniku",
+      "id": "703634705152606318"
+    },
+    {
+      "name": "Benjii",
+      "id": "463702169443368970"
+    }
+  ],
+  "github": "https://github.com/Equicord/Equicord/tree/main/src/equicordplugins/githubRepos"
+}

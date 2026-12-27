@@ -1,0 +1,19 @@
+{
+  "name": "MessageLatency",
+  "description": "يعلّم على الرسايل اللي تأخرت لين انرسلت · Marks messages that took long to send",
+  "authors": [
+    {
+      "name": "LNTR612"
+    },
+    {
+      "name": "9at00"
+    }
+  ],
+  "based_on": [
+    {
+      "name": "arHSM",
+      "id": "841509053422632990"
+    }
+  ],
+  "github": "https://github.com/Equicord/Equicord/tree/main/src/plugins/messageLatency"
+}

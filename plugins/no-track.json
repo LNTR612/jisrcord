@@ -1,0 +1,18 @@
+{
+  "name": "NoTrack",
+  "description": "يوقف إحصائيات ديسكورد عنك، وأخف على الشبكة · Stops Discord's analytics before they leave",
+  "authors": [
+    {
+      "name": "LNTR612"
+    },
+    {
+      "name": "9at00"
+    }
+  ],
+  "based_on": [
+    {
+      "name": "Vencord"
+    }
+  ],
+  "github": "https://github.com/Equicord/Equicord/tree/main/src/plugins/_core"
+}

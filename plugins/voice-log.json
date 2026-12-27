@@ -1,0 +1,39 @@
+{
+  "name": "VoiceLog",
+  "description": "سجل اللي دخلوا وطلعوا وانتقلوا من رومك الصوتي · Who joined, left or moved from the voice channel you are in",
+  "authors": [
+    {
+      "name": "LNTR612"
+    },
+    {
+      "name": "9at00"
+    }
+  ],
+  "based_on": [
+    {
+      "name": "Sqaaakoi",
+      "id": "259558259491340288"
+    },
+    {
+      "name": "thororen",
+      "id": "848339671629299742"
+    },
+    {
+      "name": "verticalsync.",
+      "id": "1280505961546649633"
+    },
+    {
+      "name": "Moxxie",
+      "id": "712653921692155965"
+    },
+    {
+      "name": "fres",
+      "id": "843448897737064448"
+    },
+    {
+      "name": "Amy",
+      "id": "603229858612510720"
+    }
+  ],
+  "github": "https://github.com/Equicord/Equicord/tree/main/src/equicordplugins/voiceChannelLog"
+}

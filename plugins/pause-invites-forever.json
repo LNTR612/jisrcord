@@ -1,0 +1,23 @@
+{
+  "name": "PauseInvitesForever",
+  "description": "يوقف دعوات سيرفرك لين ترجعها، إذا عندك الصلاحية · Pauses your server's invites until you resume them",
+  "authors": [
+    {
+      "name": "LNTR612"
+    },
+    {
+      "name": "9at00"
+    }
+  ],
+  "based_on": [
+    {
+      "name": "Dolfies",
+      "id": "852892297661906993"
+    },
+    {
+      "name": "amia",
+      "id": "142007603549962240"
+    }
+  ],
+  "github": "https://github.com/Equicord/Equicord/tree/main/src/plugins/pauseInvitesForever"
+}

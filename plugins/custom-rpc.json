@@ -1,0 +1,31 @@
+{
+  "name": "CustomRPC",
+  "description": "نشاط من عندك تحت اسمك · Shows an activity of your own under your name",
+  "authors": [
+    {
+      "name": "LNTR612"
+    },
+    {
+      "name": "9at00"
+    }
+  ],
+  "based_on": [
+    {
+      "name": "Captain",
+      "id": "347366054806159360"
+    },
+    {
+      "name": "AutumnVN",
+      "id": "393694671383166998"
+    },
+    {
+      "name": "nin0dev",
+      "id": "1395533040914141235"
+    },
+    {
+      "name": "c0nnorgg",
+      "id": "1088882977985003620"
+    }
+  ],
+  "github": "https://github.com/Equicord/Equicord/tree/main/src/plugins/customRPC"
+}

@@ -1,0 +1,23 @@
+{
+  "name": "BetterInvites",
+  "description": "معلومات الدعوة قبل ما تدخل: مين سواها ومتى تنتهي · Who made an invite and when it ends, before you join",
+  "authors": [
+    {
+      "name": "LNTR612"
+    },
+    {
+      "name": "9at00"
+    }
+  ],
+  "based_on": [
+    {
+      "name": "i am me",
+      "id": "984392761929256980"
+    },
+    {
+      "name": "thororen",
+      "id": "848339671629299742"
+    }
+  ],
+  "github": "https://github.com/Equicord/Equicord/tree/main/src/equicordplugins/betterInvites"
+}

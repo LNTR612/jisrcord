@@ -1,0 +1,19 @@
+{
+  "name": "JumpToTop",
+  "description": "رابط لأول رسالة في الشات · A link to the first message in the channel",
+  "authors": [
+    {
+      "name": "LNTR612"
+    },
+    {
+      "name": "9at00"
+    }
+  ],
+  "based_on": [
+    {
+      "name": "Kaerion",
+      "id": "1409130527973441658"
+    }
+  ],
+  "github": "https://github.com/Equicord/Equicord/tree/main/src/plugins/jumpToTop"
+}

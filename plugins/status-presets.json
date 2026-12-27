@@ -1,0 +1,19 @@
+{
+  "name": "StatusPresets",
+  "description": "حالات محفوظة تبدلها بأمر · Saved statuses you switch with a command",
+  "authors": [
+    {
+      "name": "LNTR612"
+    },
+    {
+      "name": "9at00"
+    }
+  ],
+  "based_on": [
+    {
+      "name": "i am me",
+      "id": "984392761929256980"
+    }
+  ],
+  "github": "https://github.com/Equicord/Equicord/tree/main/src/equicordplugins/statusPresets"
+}

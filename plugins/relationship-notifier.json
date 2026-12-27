@@ -1,0 +1,19 @@
+{
+  "name": "RelationshipNotifier",
+  "description": "ينبهك إذا أحد حذفك أو انطردت من سيرفر، حتى لو كنت مسكّر · Tells you when a friend removes you or you are out of a server",
+  "authors": [
+    {
+      "name": "LNTR612"
+    },
+    {
+      "name": "9at00"
+    }
+  ],
+  "based_on": [
+    {
+      "name": "nick",
+      "id": "347884694408265729"
+    }
+  ],
+  "github": "https://github.com/Equicord/Equicord/tree/main/src/plugins/relationshipNotifier"
+}

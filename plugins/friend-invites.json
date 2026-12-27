@@ -1,0 +1,23 @@
+{
+  "name": "FriendInvites",
+  "description": "روابط صداقة من الشات · Makes, lists and revokes friend invite links",
+  "authors": [
+    {
+      "name": "LNTR612"
+    },
+    {
+      "name": "9at00"
+    }
+  ],
+  "based_on": [
+    {
+      "name": "afn",
+      "id": "420043923822608384"
+    },
+    {
+      "name": "Dziurwa",
+      "id": "1001086404203389018"
+    }
+  ],
+  "github": "https://github.com/Equicord/Equicord/tree/main/src/plugins/friendInvites"
+}

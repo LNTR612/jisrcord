@@ -1,0 +1,19 @@
+{
+  "name": "FollowVoiceUser",
+  "description": "يلحق شخص تختاره من روم لروم · Follows someone from one voice channel to the next",
+  "authors": [
+    {
+      "name": "LNTR612"
+    },
+    {
+      "name": "9at00"
+    }
+  ],
+  "based_on": [
+    {
+      "name": "TheArmagan",
+      "id": "707309693449535599"
+    }
+  ],
+  "github": "https://github.com/Equicord/Equicord/tree/main/src/equicordplugins/followVoiceUser"
+}

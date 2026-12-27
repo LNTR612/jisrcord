@@ -1,0 +1,35 @@
+{
+  "name": "NoReplyMention",
+  "description": "الرد ما يمنشن صاحب الرسالة · Your replies don't ping",
+  "authors": [
+    {
+      "name": "LNTR612"
+    },
+    {
+      "name": "9at00"
+    }
+  ],
+  "based_on": [
+    {
+      "name": "DustyAngel47",
+      "id": "714583473804935238"
+    },
+    {
+      "name": "rae",
+      "id": "1398136199503282277"
+    },
+    {
+      "name": "pylix",
+      "id": "492949202121261067"
+    },
+    {
+      "name": "outfoxxed",
+      "id": "837425748435796060"
+    },
+    {
+      "name": "Rockykln",
+      "id": "722068753617125466"
+    }
+  ],
+  "github": "https://github.com/Equicord/Equicord/tree/main/src/plugins/noReplyMention"
+}

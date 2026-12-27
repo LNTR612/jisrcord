@@ -1,0 +1,19 @@
+{
+  "name": "AnonymiseFileNames",
+  "description": "يغير أسماء ملفاتك قبل الرفع · Gives your files random names before they are uploaded",
+  "authors": [
+    {
+      "name": "LNTR612"
+    },
+    {
+      "name": "9at00"
+    }
+  ],
+  "based_on": [
+    {
+      "name": "fawn",
+      "id": "336678828233588736"
+    }
+  ],
+  "github": "https://github.com/Equicord/Equicord/tree/main/src/plugins/anonymiseFileNames"
+}
