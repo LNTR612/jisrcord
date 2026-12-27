@@ -2,7 +2,7 @@
 
 <img src="assets/icon.png" width="128" alt="Jisr's icon: a red Discord logo on a black rounded square">
 
-# Jisr
+# Jisrcord
 
 **A light client mod for Discord Phoenix on Linux, written from scratch in Rust.**
 
