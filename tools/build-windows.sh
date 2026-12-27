@@ -6,6 +6,8 @@ cd "$(dirname "$0")/.."
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$PWD/target}"
 # Programs carry the paths they were built from, and those have the name of whoever built them
 export RUSTFLAGS="-C target-feature=+crt-static --remap-path-prefix=$(cygpath -w "$HOME")=~"
+# So do the checks inside QuickJS's C code
+export CFLAGS="${CFLAGS:-} -DNDEBUG"
 mkdir -p target/windows
 gcc -std=gnu11 -O2 -Wall -Wextra -shared -static -s -o target/jisr.dll native/windows.c native/stereo/engine.c -lcrypt32 -lwinhttp
 cargo build --release

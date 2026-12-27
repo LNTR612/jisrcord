@@ -22,7 +22,7 @@
 
 ## المميزات
 
-- **أكثر من 80 بلوقن**، أغلبها على أفكار [Equicord](https://github.com/Equicord/Equicord). القائمة كاملة في [EQUICORD.md](EQUICORD.md).
+- **87 بلوقن**، والقائمة كاملة في [PLUGIN-LIST.md](PLUGIN-LIST.md).
 - **الصوت:** FakeDeafen، وكاشف للي يسوونه، و dontcntrolme اللي يفك عنك الميوت والدفن ويرجعك للروم اللي ثبّتّه.
 - **مايك ستريو** شغال لحاله.
 - **الإعدادات داخل Discord:** قسم خاص بـJisr، فيه صفحة للبلوقنات وصفحة للتحديثات.
@@ -84,8 +84,7 @@ curl -fsSL https://github.com/LNTR612/jisrcord/releases/latest/download/install.
 
 ```sh
 git clone https://github.com/LNTR612/jisrcord && cd jisrcord
-git clone --depth 1 https://github.com/Equicord/Equicord ../Equicord
-npm ci && node tools/port.mjs --equicord ../Equicord --out dist/equicord
+npm ci && tools/get-plugins.sh
 mkdir -p target && cc -O2 -fPIC -shared -s -o target/libjisr.so native/phoenix.c
 pages/build.sh
 cargo build --release && node tools/release.mjs && ./install.sh
@@ -114,12 +113,12 @@ pages/build.sh && tools/build-windows.sh && node tools/release.mjs   # يطلع 
 
 ## الشكر
 
-[Equicord](https://github.com/Equicord/Equicord) و [Vencord](https://github.com/Vendicated/Vencord) على البلوقنات، و [Sunbird](https://github.com/sunbird-tools/sunbird) على صفحات الإعدادات ([EUPL-1.2](pages/LICENSE-EUPL-1.2.txt)، والتغييرات في [`pages`](pages/README.md))، و [Nanda070](https://github.com/Nanda070/Vencord-FakeDeafenDetector) على فكرة الكاشف، و [9at00](https://github.com/9at00/dontcntrolme) على dontcntrolme.
+[CREDITS.md](CREDITS.md) على البلوقنات، و [Sunbird](https://github.com/sunbird-tools/sunbird) على صفحات الإعدادات ([EUPL-1.2](pages/LICENSE-EUPL-1.2.txt)، والتغييرات في [`pages`](pages/README.md))، و [Nanda070](https://github.com/Nanda070/Vencord-FakeDeafenDetector) على فكرة الكاشف، و [9at00](https://github.com/9at00/dontcntrolme) على dontcntrolme.
 
 الرخصة [GPL-3.0-or-later](LICENSE).
 
 ## تنبيه
 
-تعديل Discord مخالف لشروطه وممكن يحظر حسابك. الاستخدام على مسؤوليتك. Jisr ما له علاقة بـDiscord ولا Equicord ولا Sunbird.
+تعديل Discord مخالف لشروطه وممكن يحظر حسابك. الاستخدام على مسؤوليتك. Jisr ما له علاقة بـDiscord ولا Sunbird.
 
 </div>
