@@ -32,7 +32,7 @@ Jisr (جسر, "bridge") starts Phoenix and sits between it and Discord as a loca
 
 ### Windows
 
-1. Download [`jisr-installer.exe`](https://github.com/LNTR612/jisr-discordClient/releases/latest/download/jisr-installer.exe) and open it.
+1. Download [`jisr-installer.exe`](https://github.com/LNTR612/jisrcord/releases/latest/download/jisr-installer.exe) and open it.
 2. Select your Discord Phoenix, or let it download one from Discord, and press **Install**.
 3. Quit Discord from its tray icon, then start **Jisr** from the desktop or the Start menu.
 
@@ -41,7 +41,7 @@ The installer is not signed, so Windows may show a SmartScreen warning. The same
 ### Linux
 
 ```sh
-curl -fsSL https://github.com/LNTR612/jisr-discordClient/releases/latest/download/install.sh | sh
+curl -fsSL https://github.com/LNTR612/jisrcord/releases/latest/download/install.sh | sh
 ```
 
 Then:
@@ -78,7 +78,7 @@ A plugin can do only what its permissions say, and never sees your token. The `r
 You need Rust, Node.js 24 and a C compiler.
 
 ```sh
-git clone https://github.com/LNTR612/jisr-discordClient && cd jisr-discordClient
+git clone https://github.com/LNTR612/jisrcord && cd jisrcord
 git clone --depth 1 https://github.com/Equicord/Equicord ../Equicord
 npm ci && node tools/port.mjs --equicord ../Equicord --out dist/equicord
 mkdir -p target && cc -O2 -fPIC -shared -s -o target/libjisr.so native/phoenix.c
