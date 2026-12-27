@@ -20,7 +20,7 @@ Jisr (جسر, "bridge") starts Phoenix and sits between it and Discord as a loca
 
 ## Features
 
-- **More than 80 plugins**, most of them after [Equicord](https://github.com/Equicord/Equicord)'s. The full list is in [EQUICORD.md](EQUICORD.md).
+- **87 plugins**, all listed in [PLUGIN-LIST.md](PLUGIN-LIST.md).
 - **Voice:** FakeDeafen, a detector for people who fake it, and dontcntrolme, which undoes server mutes and deafens and takes you back to the channel you pinned.
 - **Stereo microphone**, on by itself.
 - **Settings inside Discord:** Jisr has its own section there, with a page for plugins and one for updates.
@@ -33,7 +33,7 @@ Jisr (جسر, "bridge") starts Phoenix and sits between it and Discord as a loca
 There is no release to download yet, so build it as described [below](#building). Once there is one, this installs it:
 
 ```sh
-curl -fsSL https://github.com/LNTR612/jisr-discordClient/releases/latest/download/install.sh | sh
+curl -fsSL https://github.com/LNTR612/jisrcord/releases/latest/download/install.sh | sh
 ```
 
 Then:
@@ -70,9 +70,8 @@ A plugin can do only what its permissions say, and never sees your token. The `r
 You need Rust, Node.js 24 and a C compiler.
 
 ```sh
-git clone https://github.com/LNTR612/jisr-discordClient && cd jisr-discordClient
-git clone --depth 1 https://github.com/Equicord/Equicord ../Equicord
-npm ci && node tools/port.mjs --equicord ../Equicord --out dist/equicord
+git clone https://github.com/LNTR612/jisrcord && cd jisrcord
+npm ci && tools/get-plugins.sh
 mkdir -p target && cc -O2 -fPIC -shared -s -o target/libjisr.so native/*.c
 pages/build.sh
 cargo build --release && node tools/release.mjs && ./install.sh
@@ -94,10 +93,10 @@ cargo test && cargo build --features test-upstream --target-dir target/mock && n
 
 ## Credits
 
-[Equicord](https://github.com/Equicord/Equicord) and [Vencord](https://github.com/Vendicated/Vencord) for the plugins, [Sunbird](https://github.com/sunbird-tools/sunbird) for the settings pages ([EUPL-1.2](pages/LICENSE-EUPL-1.2.txt), changes in [`pages`](pages/README.md)), [Nanda070](https://github.com/Nanda070/Vencord-FakeDeafenDetector) for the idea of the detector, and [9at00](https://github.com/9at00/dontcntrolme) for dontcntrolme.
+[CREDITS.md](CREDITS.md) for the plugins, [Sunbird](https://github.com/sunbird-tools/sunbird) for the settings pages ([EUPL-1.2](pages/LICENSE-EUPL-1.2.txt), changes in [`pages`](pages/README.md)), [Nanda070](https://github.com/Nanda070/Vencord-FakeDeafenDetector) for the idea of the detector, and [9at00](https://github.com/9at00/dontcntrolme) for dontcntrolme.
 
 Jisr is [GPL-3.0-or-later](LICENSE).
 
 ## Disclaimer
 
-Client modifications are against Discord's Terms of Service, and using one can get your account banned. Use it at your own risk. Not affiliated with Discord, Equicord or Sunbird.
+Client modifications are against Discord's Terms of Service, and using one can get your account banned. Use it at your own risk. Not affiliated with Discord or Sunbird.

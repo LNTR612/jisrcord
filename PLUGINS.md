@@ -122,6 +122,4 @@ jisr.plugin({
 
 ارفع الملف على GitHub، والناس يضيفونه برابطه. إذا رفعت `@version` يتحدث عندهم تلقائي. وإذا طلبت صلاحيات جديدة يوقف لين يوافقون.
 
-عندك بلوقن Vencord أو Equicord؟ `node tools/port.mjs --plugin path/to/plugin --out .` يحوله، أو يقول لك وش يمنعه.
-
 </div>

@@ -5,7 +5,7 @@
 `jisr.patch` is every change, on the commit in `SUNBIRD_COMMIT`:
 
 - the pages show Jisr's plugins and settings, over loopback (`crates/runtime/src/jisr.rs`)
-- the Plugins page is laid out like Equicord's
+- the Plugins page shows a card for each plugin
 - only the settings hooks are installed. Discord's access gate and build expiry are left alone, and
   Sunbird's plugin engine is never started
 - two settings locators that Discord Phoenix 2.0.102204 on Linux needs

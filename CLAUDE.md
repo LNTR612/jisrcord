@@ -50,7 +50,7 @@ A client mod for Discord Phoenix on Linux. Jisr launches Phoenix and acts as a l
 
    `based_on` credits the owner of the original idea or code. Never remove it from a plugin based on someone else's work. `id`, `github`, and `website` are optional: leave out what you don't know, and never make up an ID.
 4. Add a test for it in `test/plugins.test.mjs` with `run('<id>', settings, async t => { ... })`. The "every plugin is tested" test fails without it.
-5. Update `EQUICORD.md` if the plugin comes from Equicord: `node tools/equicord-list.mjs <Equicord folder>`.
+5. Update the list of plugins: `node tools/plugin-list.mjs`.
 
 ## Plugin rules
 
@@ -67,7 +67,7 @@ A client mod for Discord Phoenix on Linux. Jisr launches Phoenix and acts as a l
 ## Editing or removing a plugin
 
 - **Editing**: bump `@version` in the `.js` file and update its test.
-- **Removing**: delete `plugins/<id>.js`, `plugins/<id>.json`, and its test line, then update `EQUICORD.md` and the count in `README.md`. The update removes it for users.
+- **Removing**: delete `plugins/<id>.js`, `plugins/<id>.json`, and its test line, then run `node tools/plugin-list.mjs` and update the count in `README.md`. The update removes it for users.
 - **Plugins from Equicord's code**: the list is in `tools/equicord.json`. Add and remove them there, then run `node tools/port.mjs --equicord <Equicord folder> --out dist/equicord`.
 - **Trying a plugin without building**: put both files in `~/.config/jisr/plugins`, then enable it from Jisr Settings → Plugins or with `;jisr on <id>`.
 
@@ -75,8 +75,7 @@ A client mod for Discord Phoenix on Linux. Jisr launches Phoenix and acts as a l
 
 ```sh
 npm ci
-git clone --depth 1 https://github.com/Equicord/Equicord ../Equicord
-node tools/port.mjs --equicord ../Equicord --out dist/equicord
+tools/get-plugins.sh
 mkdir -p target && cc -O2 -fPIC -shared -s -o target/libjisr.so native/phoenix.c
 pages/build.sh                                                    # slow the first time
 cargo build --features test-upstream --target-dir target/mock     # test build
