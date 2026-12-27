@@ -8,7 +8,8 @@ use std::path::{Path, PathBuf};
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Config {
-    /// Path of the discord-phoenix binary, when it is not in a usual place.
+    /// Path of the discord-phoenix binary, when it is not in a usual place. On Windows also the
+    /// folder of a Discord, whose newest Phoenix is used.
     pub phoenix: Option<PathBuf>,
     /// Stereo microphone patch.
     pub stereo: bool,
@@ -55,18 +56,9 @@ pub struct Paths {
     pub data: PathBuf,
 }
 
-fn base(var: &str, fallback: &str) -> PathBuf {
-    std::env::var_os(var)
-        .filter(|v| !v.is_empty())
-        .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(fallback))
-}
-
 impl Paths {
     pub fn new() -> Result<Self> {
-        let config = base("XDG_CONFIG_HOME", ".config").join("jisr");
-        let data = base("XDG_DATA_HOME", ".local/share").join("jisr");
-        let runtime = std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from).unwrap_or_else(|| data.clone()).join("jisr");
+        let [config, data, runtime] = crate::os::folders();
         let paths = Self {
             user_plugins: config.join("plugins"),
             storage: data.join("storage"),
@@ -78,8 +70,7 @@ impl Paths {
         for dir in [&paths.config, &paths.user_plugins, &paths.storage, &paths.bundled, &paths.runtime] {
             std::fs::create_dir_all(dir).with_context(|| dir.display().to_string())?;
         }
-        use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(&paths.runtime, std::fs::Permissions::from_mode(0o700))?;
+        crate::os::only_mine(&paths.runtime)?;
         Ok(paths)
     }
 

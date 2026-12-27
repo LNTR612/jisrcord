@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import net from 'node:net'; import fs from 'node:fs';
-import { start, until, sleep } from './harness.mjs'; import { ME, FRIEND, GUILD, TEXT, VOICE, VOICE2 } from './discord.mjs';
+import { windows, start, until, sleep } from './harness.mjs'; import { ME, FRIEND, GUILD, TEXT, VOICE, VOICE2 } from './discord.mjs';
 const suite = []; const run = (name, options, body) => suite.push([name, async () => { const j = await start(options); try { await body(j); } catch (e) { console.error(j.output()); throw e; } finally { await j.stop(); } }]);
 const voice = (id, session, channel, more = {}) => ({ user_id: id, session_id: session, guild_id: GUILD, channel_id: channel, mute: false, deaf: false, self_mute: false, self_deaf: false, self_video: false, suppress: false, request_to_speak_timestamp: null, member: { user: id === ME.id ? ME : FRIEND, roles: [], nick: null }, ...more });
 const op4 = (channel, more = {}) => ({ op: 4, d: { guild_id: GUILD, channel_id: channel, self_mute: false, self_deaf: false, self_video: false, ...more } });
@@ -96,7 +96,7 @@ run('the panel needs its key, installs and removes', {}, async j => {
   assert.equal((await j.panel('state', null, 'wrong')).status, 401);
   assert.equal((await new Promise(ok => { const s = net.connect(j.saved.port, '127.0.0.1', () => s.write(`GET / HTTP/1.1\r\nHost: evil.example:${j.saved.port}\r\nConnection: close\r\n\r\n`)); s.once('data', d => ok(d.toString().split(' ')[1])); })), '403');
   assert.notEqual((await fetch(`http://127.0.0.1:${j.saved.port}/`)).status, 200, 'there is no page for a browser');
-  assert.equal(fs.statSync(j.at('run/jisr/panel.json')).mode & 0o777, 0o600);
+  if (!windows) assert.equal(fs.statSync(j.at('run/jisr/panel.json')).mode & 0o777, 0o600);
   assert.match((await j.panel('upload', { name: '../x.js', code: '// @version 1' })).error, /file name/); assert.match((await j.panel('upload', { name: 'x.js', code: 'definePlugin({})' })).error, /not a Jisr plugin/);
   const code = v => `// @version ${v}\njisr.plugin({ settings: { n: { type: 'number', default: 3 } }, commands: [{ name: 'n', run: () => String(jisr.settings.n) }] });`;
   let s = await j.panel('upload', { name: 'mine.js', code: code(1) }); assert.equal(s.plugins[0].on, false, 'new plugins wait to be turned on');
@@ -128,7 +128,7 @@ run('the example plugin works as written', { extra: { example: fs.readFileSync(n
 });
 
 run('other sites go straight through', {}, async j => {
-  const s = net.createServer(c => c.once('data', d => c.end('got ' + d))); await new Promise(r => s.listen(0, '127.0.0.1', r));
+  const s = net.createServer(c => c.on('error', () => {}).once('data', d => c.end('got ' + d))); await new Promise(r => s.listen(0, '127.0.0.1', r));
   const c = await j.connect(`127.0.0.1:${s.address().port}`); c.write('raw'); assert.equal(await new Promise(r => c.once('data', d => r(d.toString()))), 'got raw'); s.close();
 });
 test.describe('gateway', { concurrency: 4 }, () => { for (const [name, body] of suite) test(name, body); });

@@ -1,7 +1,9 @@
 //! Jisr starts Discord Phoenix behind a gateway of its own and runs plugins there.
+#![cfg_attr(windows, windows_subsystem = "windows")]
 mod codec;
 mod config;
 mod gateway;
+mod os;
 mod panel;
 mod phoenix;
 mod plugins;
@@ -24,14 +26,26 @@ jisr version";
 
 fn main() -> Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    os::console();
+    // Whoever starts Jisr from an icon on Windows sees no terminal
+    let told = cfg!(windows) && !args.first().is_some_and(|a| ["update", "phoenix", "unpack"].contains(&a.as_str()));
+    let end = start(args);
+    if let (Err(err), true) = (&end, told) {
+        os::toast("Jisr", &format!("{err:#}"));
+    }
+    os::finish();
+    std::process::exit(end?)
+}
+
+fn start(args: Vec<String>) -> Result<i32> {
     match args.first().map(String::as_str) {
         Some("version" | "--version") => {
             println!("jisr {}", env!("CARGO_PKG_VERSION"));
-            return Ok(());
+            return Ok(0);
         }
         Some("help" | "--help" | "-h") => {
             println!("{HELP}");
-            return Ok(());
+            return Ok(0);
         }
         _ => {}
     }
@@ -40,19 +54,15 @@ fn main() -> Result<()> {
     let runtime = tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build()?;
     let code = runtime.block_on(run(paths, args))?;
     runtime.shutdown_timeout(Duration::from_millis(300));
-    std::process::exit(code)
+    Ok(code)
 }
 
 fn program(config: &config::Config, paths: &config::Paths) -> Result<PathBuf> {
     if let Some(path) = &config.phoenix {
-        return Ok(path.clone());
+        return Ok(os::chosen(path));
     }
-    let home = PathBuf::from(std::env::var_os("HOME").context("no HOME")?);
-    ["/usr/bin/discord-phoenix", "/opt/discord-phoenix/bin/discord-phoenix", "/usr/lib/discord-phoenix/bin/discord-phoenix"]
+    os::programs(paths)
         .into_iter()
-        .map(PathBuf::from)
-        .chain([home.join(".local/opt/discord-phoenix/bin/discord-phoenix"), phoenix::binary(paths)])
-        .rev()
         .find(|p| p.is_file())
         .context("Discord Phoenix was not found. Run `jisr phoenix` to download it")
 }
@@ -92,7 +102,7 @@ async fn run(paths: config::Paths, args: Vec<String>) -> Result<i32> {
     let bundle = host.paths.runtime.join("trust.pem");
     config::write_atomic(&bundle, &authority.bundle()?)?;
     let listener = TcpListener::bind("127.0.0.1:0").await?;
-    let address = format!("http://{}", listener.local_addr()?);
+    let address = listener.local_addr()?.to_string();
     let proxy = Arc::new(proxy::Proxy { host: host.clone(), authority, tls: tls::upstream_config() });
     tokio::spawn(proxy.serve(listener));
 
@@ -125,19 +135,13 @@ fn mozilla() -> Result<Vec<reqwest::Certificate>> {
     webpki_root_certs::TLS_SERVER_ROOT_CERTS.iter().map(|der| Ok(reqwest::Certificate::from_der(der)?)).collect()
 }
 
-const CHANGED: &[&str] = &[
-    "HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy", "ALL_PROXY", "all_proxy", "NO_PROXY", "no_proxy",
-    "SSL_CERT_FILE", "SSL_CERT_DIR", "LD_PRELOAD",
-    "XDG_CURRENT_DESKTOP", "DESKTOP_SESSION", "GNOME_DESKTOP_SESSION_ID", "KDE_FULL_SESSION", "KDE_SESSION_VERSION",
-];
-
 /// Runs Discord, and once more without Jisr's pages if they brought it down.
 async fn discord(host: &Arc<plugins::Host>, args: &[String], proxy: &str, bundle: &Path, access: &str) -> Result<i32> {
     loop {
         let config = host.config.lock().unwrap().clone();
         let program = program(&config, &host.paths)?;
         let build = format!("{} {}", env!("CARGO_PKG_VERSION"), program.canonicalize().unwrap_or_else(|_| program.clone()).display());
-        let library = std::env::current_exe()?.with_file_name("libjisr-pages.so");
+        let library = std::env::current_exe()?.with_file_name(os::FILES[2]);
         let pages = config.pages && library.is_file() && config.pages_off_for.as_ref() != Some(&build);
         let end = session(host, &config, &program, args, proxy, bundle, access, pages.then_some(library.as_path())).await?;
         if !(pages && end.crashed) {
@@ -145,7 +149,7 @@ async fn discord(host: &Arc<plugins::Host>, args: &[String], proxy: &str, bundle
         }
         host.log("jisr", "error", "Discord crashed with Jisr's settings pages on, so they are off for this version");
         host.change(|c| c.pages_off_for = Some(build))?;
-        plugins::toast("Jisr", "Discord كرّش، فطفّيت صفحات Jisr داخل الإعدادات وفتحته من جديد. الباقي شغال.");
+        os::toast("Jisr", "Discord كرّش، فطفّيت صفحات Jisr داخل الإعدادات وفتحته من جديد. الباقي شغال.");
     }
 }
 
@@ -166,38 +170,28 @@ async fn session(
     pages: Option<&Path>,
 ) -> Result<End> {
     let mark = std::process::id().to_string();
-    let mut preload: Vec<PathBuf> = config.preload.clone();
-    let beside = std::env::current_exe()?.with_file_name("libjisr.so");
+    let mut libraries: Vec<PathBuf> = config.preload.clone();
+    let beside = std::env::current_exe()?.with_file_name(os::FILES[1]);
     if beside.is_file() {
-        preload.push(beside);
+        libraries.push(beside);
     } else {
-        host.log("jisr", "warn", "libjisr.so is missing, so the microphone stays mono");
+        host.log("jisr", "warn", os::NO_LIBRARY);
+        // On Windows there is no other way for Discord to reach Jisr
+        if cfg!(windows) && !cfg!(feature = "test-upstream") {
+            bail!(os::NO_LIBRARY);
+        }
     }
-    preload.extend(pages.map(Path::to_owned));
-    let preload = preload.iter().map(|p| p.to_string_lossy()).collect::<Vec<_>>().join(":");
-    let mut command = tokio::process::Command::new(program);
-    command.args(args);
-    // Phoenix alone sees these. libjisr.so gives every program it opens the values from before
-    let stereo = if config.stereo { "1" } else { "0" };
-    command.env("JISR_RUN", &mark).env("JISR_STEREO", stereo);
+    libraries.extend(pages.map(Path::to_owned));
+    let mut env = vec![("JISR_STEREO", if config.stereo { "1" } else { "0" }.into())];
     if pages.is_some() {
         let home = host.paths.data.join("pages");
         std::fs::create_dir_all(&home)?;
-        command.env("JISR_UI", access).env("JISR_UI_HOME", home).env("JISR_PLUGINS", &host.paths.user_plugins);
+        env.extend([("JISR_UI", access.into()), ("JISR_UI_HOME", home.into_os_string()), ("JISR_PLUGINS", host.paths.user_plugins.clone().into_os_string())]);
     }
-    for name in CHANGED {
-        if let Some(before) = std::env::var_os(name) {
-            command.env(format!("JISR_KEEP_{name}"), before);
-        }
-        command.env_remove(name);
-    }
-    command.env("HTTPS_PROXY", proxy).env("https_proxy", proxy).env("SSL_CERT_FILE", bundle).env("LD_PRELOAD", preload);
-    // On GNOME and KDE, Phoenix goes by the desktop's own proxy settings and ignores the environment
-    command.env("XDG_CURRENT_DESKTOP", "Jisr");
     host.pages.store(pages.is_some(), std::sync::atomic::Ordering::Relaxed);
     let started = Instant::now();
-    let mut child = command.spawn().with_context(|| program.display().to_string())?;
-    tokio::spawn(greet(host.clone(), mark.clone()));
+    let mut child = os::start(os::Launch { program: program.to_owned(), args, mark: &mark, gateway: proxy, trust: bundle.to_owned(), libraries, env })?;
+    tokio::spawn(greet(host.clone(), mark.clone(), child.id()));
     {
         // Phoenix always calls Discord within seconds, so silence means it found a way around
         let host = host.clone();
@@ -205,35 +199,29 @@ async fn session(
             tokio::time::sleep(Duration::from_secs(45)).await;
             if !host.hub.reached() {
                 host.log("jisr", "error", "Discord is not going through Jisr, so plugins are off");
-                plugins::toast("Jisr", "Discord يتصل بدون Jisr، فالبلوقنات طافية. أرسل لنا اسم سطح المكتب عندك.");
+                os::toast("Jisr", os::AROUND);
             }
         });
     }
-    let mut term = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())?;
     let status = tokio::select! {
         status = child.wait() => status?,
-        _ = term.recv() => bail!("stopped"),
-        _ = tokio::signal::ctrl_c() => bail!("stopped"),
+        _ = os::told_to_stop() => return Ok(End { code: 1, crashed: false }),
     };
     if started.elapsed() < Duration::from_secs(5) && !host.hub.connected() {
-        plugins::toast("Jisr", "Discord closed right away. If it was already open, quit it from the tray first, then start Jisr.");
+        os::toast("Jisr", "Discord closed right away. If it was already open, quit it from the tray first, then start Jisr.");
     }
     // Phoenix restarts itself after an update, and the new process still needs this gateway
     host.pages.store(false, std::sync::atomic::Ordering::Relaxed);
     let mut quiet = 0;
     while quiet < 3 {
         tokio::time::sleep(Duration::from_secs(1)).await;
-        quiet = if still_running(&mark) { 0 } else { quiet + 1 };
+        quiet = if os::still_running(&mark) { 0 } else { quiet + 1 };
     }
-    use std::os::unix::process::ExitStatusExt;
-    // Told to quit is not a crash
-    let quit = [libc::SIGTERM, libc::SIGINT, libc::SIGHUP, libc::SIGKILL];
-    let crashed = status.signal().is_some_and(|s| !quit.contains(&s)) || status.code().is_some_and(|c| c > 128 && !quit.contains(&(c - 128)));
-    Ok(End { code: status.code().unwrap_or(1), crashed })
+    Ok(End { code: status.code().unwrap_or(1), crashed: os::crashed(status) })
 }
 
 /// Phoenix looks the same with and without Jisr, so say which one this is.
-async fn greet(host: Arc<plugins::Host>, mark: String) {
+async fn greet(host: Arc<plugins::Host>, mark: String, child: Option<u32>) {
     for _ in 0..240 {
         if host.hub.connected() {
             break;
@@ -245,26 +233,8 @@ async fn greet(host: Arc<plugins::Host>, mark: String) {
     }
     let on = host.running_count();
     host.toast("Jisr شغال", &format!("{on} بلوقنات شغالة. افتح إعدادات Discord، ثم Jisr Settings."));
-    if others(&mark) {
+    if os::others(&mark, child) {
         host.log("jisr", "warn", "another Discord is open without Jisr");
         host.toast("فيه Discord ثاني مفتوح بدون Jisr", "البلوقنات ما تشتغل فيه، وشكله نفس هذا. سكّره عشان ما تتلخبط.");
     }
-}
-
-/// Every running Phoenix, with whether it belongs to this run.
-fn running(mark: &str) -> impl Iterator<Item = bool> {
-    let want = format!("JISR_RUN={mark}");
-    std::fs::read_dir("/proc").into_iter().flatten().flatten().filter_map(move |entry| {
-        let name = std::fs::read_to_string(entry.path().join("comm")).ok()?;
-        let env = std::fs::read(entry.path().join("environ")).ok()?;
-        name.starts_with("discord-phoeni").then(|| env.split(|b| *b == 0).any(|v| v == want.as_bytes()))
-    })
-}
-
-fn others(mark: &str) -> bool {
-    running(mark).any(|ours| !ours)
-}
-
-fn still_running(mark: &str) -> bool {
-    running(mark).any(|ours| ours)
 }

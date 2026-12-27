@@ -1,6 +1,13 @@
 // Programs Phoenix opens must not inherit Jisr's proxy, and get back what they had.
-import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { execFileSync } from 'node:child_process';
-test('the environment of programs Phoenix opens', () => {
+import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { execFileSync } from 'node:child_process'; import { start, windows } from './harness.mjs';
+test('Phoenix gets Jisr as its system proxy, and programs it opens hear nothing of Jisr', { skip: !windows }, async () => {
+  const j = await start({ installed: true });
+  try {
+    assert.equal(j.env.systemProxy, j.env.JISR_PROXY); assert.match(j.env.systemProxy, /^127\.0\.0\.1:\d+$/); assert.match(j.output(), /jisr gateway: on/);
+    const child = fs.readFileSync(j.at('env.json.child'), 'utf8'); assert.match(child, /^PATH=/mi); assert.ok(!/^JISR_(PROXY|CA|LOAD|RUN|STEREO|UI)/mi.test(child));
+  } finally { await j.stop(); }
+});
+test('the environment of programs Phoenix opens', { skip: windows }, () => {
   const root = path.join(import.meta.dirname, '..'), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'jisr-env-')), at = (...p) => path.join(dir, ...p);
   try {
     fs.mkdirSync(at('bin')); fs.writeFileSync(at('p.c'), `#include <spawn.h>\n#include <sys/wait.h>\n#include <unistd.h>\nextern char **environ;
