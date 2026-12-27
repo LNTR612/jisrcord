@@ -1,6 +1,6 @@
 //! A certificate authority that exists for one run. Its key never leaves memory, and only
 //! the Phoenix process Jisr starts is told to trust it.
-use anyhow::{Context, Result};
+use anyhow::Result;
 use rcgen::{BasicConstraints, CertificateParams, CertifiedIssuer, DnType, IsCa, KeyPair, KeyUsagePurpose};
 use rustls::pki_types::{PrivateKeyDer, PrivatePkcs8KeyDer};
 use std::collections::HashMap;
@@ -21,21 +21,9 @@ impl Authority {
         Ok(Self { issuer, leaves: Mutex::default() })
     }
 
-    /// The system's certificates plus ours, for `SSL_CERT_FILE`.
+    /// The file that has Phoenix trust this authority.
     pub fn bundle(&self) -> Result<Vec<u8>> {
-        let system = [
-            "/etc/ssl/certs/ca-certificates.crt",
-            "/etc/pki/tls/certs/ca-bundle.crt",
-            "/etc/ssl/ca-bundle.pem",
-            "/etc/ssl/cert.pem",
-        ]
-        .iter()
-        .find_map(|path| std::fs::read(path).ok())
-        .context("no system certificate bundle found")?;
-        let mut out = system;
-        out.push(b'\n');
-        out.extend_from_slice(self.issuer.pem().as_bytes());
-        Ok(out)
+        crate::os::trust(&self.issuer.pem(), self.issuer.der())
     }
 
     pub fn server_config(&self, host: &str) -> Result<Arc<rustls::ServerConfig>> {

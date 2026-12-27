@@ -4,9 +4,9 @@
 
 # Jisr
 
-<b dir="rtl">كلينت مود خفيف لـDiscord Phoenix على لينكس، مكتوب من الصفر بـRust.</b>
+<b dir="rtl">كلينت مود خفيف لـDiscord Phoenix على ويندوز ولينكس، مكتوب من الصفر بـRust.</b>
 
-![Platform](https://img.shields.io/badge/platform-linux%20x86--64-111) ![Discord](https://img.shields.io/badge/discord-phoenix-c8202f) ![License](https://img.shields.io/badge/license-GPL--3.0-2ea44f)
+![Platform](https://img.shields.io/badge/platform-windows%20%7C%20linux%20x86--64-111) ![Discord](https://img.shields.io/badge/discord-phoenix-c8202f) ![License](https://img.shields.io/badge/license-GPL--3.0-2ea44f)
 
 [English](README.md) · **العربية**
 
@@ -32,7 +32,15 @@
 
 ## التركيب
 
-ما فيه إصدار جاهز للتحميل للحين، فابنه بنفسك من [هنا](#البناء). ولما ينزل إصدار، هذا يركبه:
+### ويندوز
+
+1. حمّل [`jisr-installer.exe`](https://github.com/LNTR612/jisrcord/releases/latest/download/jisr-installer.exe) وافتحه.
+2. اختر Discord Phoenix اللي عندك، أو خله يحمله لك من Discord، واضغط **Install**.
+3. سكّر Discord من أيقونة التراي، وبعدها شغّل **Jisr** من سطح المكتب أو قائمة ابدأ.
+
+الانستولر غير موقّع، فممكن ويندوز يعرض تحذير SmartScreen. من نفس البرنامج تصلح Jisr أو تحذفه، وبلوقناتك وإعداداتك تبقى. ما يحتاج صلاحيات مدير.
+
+### لينكس
 
 </div>
 
@@ -64,7 +72,7 @@ curl -fsSL https://github.com/LNTR612/jisrcord/releases/latest/download/install.
 
 ## بلوقناتك
 
-حط ملف `.js` في `~/.config/jisr/plugins`، أو أضفه برابط GitHub من صفحة البلوقنات. طريقة كتابته في [PLUGINS.md](PLUGINS.md).
+حط ملف `.js` في `~/.config/jisr/plugins` (على ويندوز `%APPDATA%\Jisr\plugins`)، أو أضفه برابط GitHub من صفحة البلوقنات. طريقة كتابته في [PLUGINS.md](PLUGINS.md).
 
 البلوقن ما يقدر إلا على الصلاحيات اللي كتبها، وما يشوف التوكن أبدًا. بس صلاحية `rest` تخليه يتصرف باسمك، فلا تشغل إلا اللي تثق فيه.
 
@@ -77,9 +85,19 @@ curl -fsSL https://github.com/LNTR612/jisrcord/releases/latest/download/install.
 ```sh
 git clone https://github.com/LNTR612/jisrcord && cd jisrcord
 npm ci && tools/get-plugins.sh
-mkdir -p target && cc -O2 -fPIC -shared -s -o target/libjisr.so native/*.c
+mkdir -p target && cc -O2 -fPIC -shared -s -o target/libjisr.so native/phoenix.c
 pages/build.sh
 cargo build --release && node tools/release.mjs && ./install.sh
+```
+
+<div dir="rtl">
+
+على ويندوز، من Git Bash ومعك GCC (MinGW-w64) و LLVM (`clang-cl`)، آخر ثلاث أسطر تصير:
+
+</div>
+
+```sh
+pages/build.sh && tools/build-windows.sh && node tools/release.mjs   # يطلع dist/release/jisr-installer.exe
 ```
 
 <div dir="rtl">
@@ -89,6 +107,7 @@ cargo build --release && node tools/release.mjs && ./install.sh
 ## الخصوصية
 
 - الشهادة تتولد مع كل تشغيل، ومفتاحها في الذاكرة فقط، و Phoenix وحده يثق فيها.
+- على ويندوز، `jisr.dll` يتحمل داخل Phoenix وقت التشغيل ويوجهه لـJisr في الذاكرة فقط. ما يغير بروكسي ويندوز ولا شهاداته.
 - Jisr يفتح فقط `discord.com` والـgateway والصوت. غيرها يمر مشفر.
 - البلوقنات ما تشوف طلبات الدخول ولا الدفع ولا التحقق بخطوتين.
 

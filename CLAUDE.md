@@ -1,6 +1,6 @@
 # Jisr
 
-A client mod for Discord Phoenix on Linux. Jisr launches Phoenix and acts as a local gateway between it and Discord. Plugins run inside this gateway, each in its own QuickJS instance.
+A client mod for Discord Phoenix on Linux and Windows. Jisr launches Phoenix and acts as a local gateway between it and Discord. Plugins run inside this gateway, each in its own QuickJS instance.
 
 ## Where everything is
 
@@ -12,7 +12,10 @@ A client mod for Discord Phoenix on Linux. Jisr launches Phoenix and acts as a l
 | `src/plugins.rs` | The plugin engine and permissions |
 | `src/gateway.rs`, `proxy.rs`, `state.rs` | The gateway, HTTP requests and commands, and what Jisr knows about servers and voice |
 | `pages/` | The settings UI and buttons: `jisr.patch` on top of a pinned version of Sunbird |
-| `native/phoenix.c` | Stereo |
+| `src/os/` | What differs between Linux and Windows: folders, starting Phoenix, notifications |
+| `native/phoenix.c` | Stereo on Linux |
+| `native/windows.c`, `native/stereo/` | `jisr.dll` on Windows: sends Phoenix through Jisr, and stereo. It changes memory only, never Discord's files or Windows' own proxy and certificates |
+| `installer/` | The Windows installer, a crate of its own. `src/work.rs` does the work, `src/main.rs` is the window |
 | `test/` | A fake Discord, and a test for every plugin |
 | `PLUGINS.md` | Full public API documentation |
 
@@ -79,10 +82,12 @@ tools/get-plugins.sh
 mkdir -p target && cc -O2 -fPIC -shared -s -o target/libjisr.so native/phoenix.c
 pages/build.sh                                                    # slow the first time
 cargo build --features test-upstream --target-dir target/mock     # test build
-cargo test && node --test test/
+cargo test && node --test "test/*.test.mjs"
 node --test --test-name-pattern='^voice-stats$' test/plugins.test.mjs   # a single plugin
 cargo build --release && node tools/release.mjs && ./install.sh   # install locally
 ```
+
+On Windows, from Git Bash: `pages/build.sh && tools/build-windows.sh && node tools/release.mjs`, then open `dist/release/jisr-installer.exe`. It installs the files beside it instead of downloading. The tests there need `target/jisr.dll` and GCC.
 
 - All tests run against a fake Discord. Do not test on a real account, and do not close the user's Discord without their permission.
 - Test the actual effect. An example of a past mistake: a translation test looked for any Arabic letter, and passed because of the help message while the plugin was broken.

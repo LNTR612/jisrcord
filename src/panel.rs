@@ -9,7 +9,6 @@ use http_body_util::{BodyExt, Full, Limited};
 use hyper::{body::Incoming, Request, Response};
 use hyper_util::rt::TokioIo;
 use serde_json::{json, Value};
-use std::os::unix::fs::OpenOptionsExt;
 use std::sync::Arc;
 use tokio::net::TcpListener;
 
@@ -26,11 +25,11 @@ fn file(paths: &Paths) -> std::path::PathBuf {
 impl Panel {
     pub fn new(host: Arc<Host>, port: u16) -> Result<Arc<Self>> {
         let mut key = [0; 24];
-        std::io::Read::read_exact(&mut std::fs::File::open("/dev/urandom")?, &mut key)?;
+        crate::os::random(&mut key)?;
         let key = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(key);
         let path = file(&host.paths);
         let _ = std::fs::remove_file(&path);
-        let out = std::fs::OpenOptions::new().write(true).create_new(true).mode(0o600).open(path)?;
+        let out = crate::os::create_mine(&path)?;
         serde_json::to_writer(out, &json!({ "port": port, "key": key, "pid": std::process::id() }))?;
         Ok(Arc::new(Self { host, key, port }))
     }
@@ -135,7 +134,6 @@ impl Panel {
 pub fn running(paths: &Paths) -> Option<u64> {
     let saved: Value = serde_json::from_slice(&std::fs::read(file(paths)).ok()?).ok()?;
     let (port, pid) = (saved["port"].as_u64()?, saved["pid"].as_u64()?);
-    let name = std::fs::read_to_string(format!("/proc/{pid}/comm")).ok()?;
     std::net::TcpStream::connect(("127.0.0.1", port as u16)).ok()?;
-    (name.trim() == "jisr").then_some(pid)
+    crate::os::is_jisr(pid).then_some(pid)
 }

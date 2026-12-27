@@ -1,19 +1,19 @@
 //! Gets Discord Phoenix from Discord's own servers, into Jisr's folder.
-use crate::config::Paths;
+use crate::{config::Paths, os};
 use anyhow::{bail, Context, Result};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
-const LATEST: &str = "https://discord.com/api/updates/distributions/phoenix/manifests/latest?channel=stable&platform=linux&arch=x64";
 
 pub fn binary(paths: &Paths) -> PathBuf {
-    paths.data.join("phoenix/current/bin/discord-phoenix")
+    os::current(&paths.data.join("phoenix")).join(os::PHOENIX)
 }
 
 pub async fn install(paths: &Paths, http: &reqwest::Client) -> Result<()> {
-    let latest: Value = serde_json::from_slice(&http.get(LATEST).header("user-agent", "jisr").send().await?.error_for_status()?.bytes().await?)?;
+    let latest = format!("https://discord.com/api/updates/distributions/phoenix/manifests/latest?channel=stable&platform={}&arch=x64", os::PLATFORM);
+    let latest: Value = serde_json::from_slice(&http.get(latest).header("user-agent", "jisr").send().await?.error_for_status()?.bytes().await?)?;
     let full = &latest["full"];
     let version = full["host_version"].as_array().context("Discord's answer has no version")?.iter().map(Value::to_string).collect::<Vec<_>>().join(".");
     let (url, want) = (full["url"].as_str().context("no address")?, full["package_sha256"].as_str().context("no checksum")?);
@@ -23,8 +23,8 @@ pub async fn install(paths: &Paths, http: &reqwest::Client) -> Result<()> {
     }
     let root = paths.data.join("phoenix");
     let home = root.join(&version);
-    if home.join("bin/discord-phoenix").is_file() {
-        point(&root, &version)?;
+    if home.join(os::PHOENIX).is_file() {
+        os::make_current(&root, &version)?;
         println!("Discord Phoenix {version} is already the newest.");
         return Ok(());
     }
@@ -55,11 +55,11 @@ pub async fn install(paths: &Paths, http: &reqwest::Client) -> Result<()> {
     let _ = std::fs::remove_dir_all(&fresh);
     unpack(&package, &fresh)?;
     std::fs::remove_file(&package)?;
-    if !fresh.join("bin/discord-phoenix").is_file() {
-        bail!("the package has no discord-phoenix in it");
+    if !fresh.join(os::PHOENIX).is_file() {
+        bail!("the package has no Phoenix in it");
     }
     std::fs::rename(&fresh, &home)?;
-    point(&root, &version)?;
+    os::make_current(&root, &version)?;
     // The one before stays, in case the new one is worse. A running one keeps its open files either way
     let mut old: Vec<_> = std::fs::read_dir(&root)?.flatten().filter(|e| e.file_type().is_ok_and(|t| t.is_dir()) && e.file_name() != version.as_str()).collect();
     old.sort_by_key(|e| std::cmp::Reverse(e.metadata().and_then(|m| m.modified()).ok()));
@@ -68,13 +68,6 @@ pub async fn install(paths: &Paths, http: &reqwest::Client) -> Result<()> {
     }
     println!("Discord Phoenix {version} is ready.");
     Ok(())
-}
-
-fn point(root: &Path, version: &str) -> Result<()> {
-    let link = root.join("current.new");
-    let _ = std::fs::remove_file(&link);
-    std::os::unix::fs::symlink(version, &link)?;
-    Ok(std::fs::rename(link, root.join("current"))?)
 }
 
 /// The package is a tar in brotli, with the program under `files/`.
@@ -107,10 +100,14 @@ mod tests {
     fn distro() {
         let into = std::env::temp_dir().join(format!("jisr-distro-{}", std::process::id()));
         super::unpack(std::env::var("JISR_TEST_DISTRO").unwrap().as_ref(), &into).unwrap();
-        let program = into.join("bin/discord-phoenix");
+        let program = into.join(super::os::PHOENIX);
+        #[cfg(unix)]
         use std::os::unix::fs::PermissionsExt;
+        #[cfg(unix)]
         assert!(program.metadata().unwrap().permissions().mode() & 0o100 != 0);
+        #[cfg(unix)]
         assert!(into.join("lib/discord-phoenix/libdiscord_media_core.so").is_file());
+        assert!(program.is_file());
         std::fs::remove_dir_all(into).unwrap();
     }
 }

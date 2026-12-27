@@ -1,5 +1,6 @@
 //! Updates from GitHub: Jisr itself, the plugins it ships, and plugins the user added.
 use crate::config::write_atomic;
+use crate::os;
 use crate::plugins::{manifest, newer, Host};
 use anyhow::{bail, Context, Result};
 use serde_json::Value;
@@ -9,7 +10,6 @@ use std::time::Duration;
 
 /// Set by the release workflow, so a published build knows where it came from.
 const BUILT_FROM: Option<&str> = option_env!("JISR_REPO");
-const FILES: &[&str] = &["jisr", "libjisr.so", "libjisr-pages.so"];
 
 async fn get(host: &Host, url: &str) -> Result<Vec<u8>> {
     let mut next = url.to_owned();
@@ -89,19 +89,17 @@ async fn client(host: &Host, repo: &str, release: &Value) -> Result<Option<Strin
     let version = release["version"].as_str().context("release.json has no version")?;
     let dir = installed_dir(host);
     // A copy run from a build folder is somebody working on it
-    if !newer(version, env!("CARGO_PKG_VERSION")) || std::env::current_exe()?.parent() != Some(dir.as_path()) {
+    if !newer(version, env!("CARGO_PKG_VERSION")) || std::env::current_exe()?.parent().and_then(|at| at.canonicalize().ok()) != dir.canonicalize().ok() {
         return Ok(None);
     }
     let mut files = Vec::new();
-    for name in FILES {
+    for name in os::FILES {
         files.push((name, asset(host, repo, release, name).await?));
     }
-    use std::os::unix::fs::PermissionsExt;
     for (name, bytes) in files {
         let fresh = dir.join(format!("{name}.new"));
         write_atomic(&fresh, &bytes)?;
-        std::fs::set_permissions(&fresh, std::fs::Permissions::from_mode(0o755))?;
-        std::fs::rename(&fresh, dir.join(name))?;
+        os::replace(&fresh, &dir.join(name))?;
     }
     let text = format!("Jisr {version} is ready and starts with the next launch.");
     host.toast("Jisr", &text);
