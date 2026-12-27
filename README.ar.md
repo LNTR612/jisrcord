@@ -4,7 +4,7 @@
 
 # Jisr
 
-**كلينت مود خفيف لـDiscord Phoenix على لينكس، مكتوب من الصفر بـRust.**
+<b dir="rtl">كلينت مود خفيف لـDiscord Phoenix على لينكس، مكتوب من الصفر بـRust.</b>
 
 ![Platform](https://img.shields.io/badge/platform-linux%20x86--64-111) ![Discord](https://img.shields.io/badge/discord-phoenix-c8202f) ![License](https://img.shields.io/badge/license-GPL--3.0-2ea44f)
 
