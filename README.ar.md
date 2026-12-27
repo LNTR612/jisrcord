@@ -34,7 +34,7 @@
 
 ### ويندوز
 
-1. حمّل [`jisr-installer.exe`](https://github.com/LNTR612/jisr-discordClient/releases/latest/download/jisr-installer.exe) وافتحه.
+1. حمّل [`jisr-installer.exe`](https://github.com/LNTR612/jisrcord/releases/latest/download/jisr-installer.exe) وافتحه.
 2. اختر Discord Phoenix اللي عندك، أو خله يحمله لك من Discord، واضغط **Install**.
 3. سكّر Discord من أيقونة التراي، وبعدها شغّل **Jisr** من سطح المكتب أو قائمة ابدأ.
 
@@ -45,7 +45,7 @@
 </div>
 
 ```sh
-curl -fsSL https://github.com/LNTR612/jisr-discordClient/releases/latest/download/install.sh | sh
+curl -fsSL https://github.com/LNTR612/jisrcord/releases/latest/download/install.sh | sh
 ```
 
 <div dir="rtl">
@@ -83,7 +83,7 @@ curl -fsSL https://github.com/LNTR612/jisr-discordClient/releases/latest/downloa
 </div>
 
 ```sh
-git clone https://github.com/LNTR612/jisr-discordClient && cd jisr-discordClient
+git clone https://github.com/LNTR612/jisrcord && cd jisrcord
 git clone --depth 1 https://github.com/Equicord/Equicord ../Equicord
 npm ci && node tools/port.mjs --equicord ../Equicord --out dist/equicord
 mkdir -p target && cc -O2 -fPIC -shared -s -o target/libjisr.so native/phoenix.c

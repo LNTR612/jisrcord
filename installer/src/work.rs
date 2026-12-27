@@ -7,7 +7,7 @@ use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
-pub const REPO: &str = "LNTR612/jisr-discordClient";
+pub const REPO: &str = "LNTR612/jisrcord";
 const FILES: [&str; 3] = ["jisr.exe", "jisr.dll", "jisr-pages.dll"];
 const PLUGINS: &str = "plugins.json";
 const NO_WINDOW: u32 = 0x0800_0000;

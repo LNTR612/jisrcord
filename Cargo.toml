@@ -2,7 +2,7 @@
 name = "jisr"
 version = "0.8.2"
 authors = ["LNTR612", "9at00"]
-repository = "https://github.com/LNTR612/jisr-discordClient"
+repository = "https://github.com/LNTR612/jisrcord"
 edition = "2021"
 license = "GPL-3.0-or-later"
 description = "A light client mod for Discord Phoenix: a local gateway that runs plugins"

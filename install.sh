@@ -16,7 +16,7 @@ here="$(cd "$(dirname "$0")" 2>/dev/null && pwd || echo /nonexistent)"
 if [ -f "$here/release.json" ]; then from="$here"
 elif [ -f "$here/dist/release/release.json" ]; then from="$here/dist/release"
 else
-   JISR_REPO="${JISR_REPO:-LNTR612/jisr-discordClient}"
+   JISR_REPO="${JISR_REPO:-LNTR612/jisrcord}"
    from="$(mktemp -d)"
    for f in release.json jisr libjisr.so libjisr-pages.so plugins.json; do curl -fsSL -o "$from/$f" "https://github.com/$JISR_REPO/releases/latest/download/$f"; done
 fi
