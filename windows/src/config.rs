@@ -103,6 +103,12 @@ pub struct Paths {
 }
 
 impl Paths {
+    /// The library that changes Discord itself. On Windows it comes with the ones plugins run, in their folder.
+    pub fn changer(&self) -> PathBuf {
+        let beside = crate::program_file().with_file_name(crate::os::LOOKS);
+        if beside.is_file() { beside } else { self.data.join("native").join(crate::os::LOOKS) }
+    }
+
     pub fn new() -> Result<Self> {
         let [config, data, runtime] = crate::os::folders();
         let paths = Self {

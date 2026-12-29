@@ -1,10 +1,10 @@
 // All the plugins at once, which nobody runs but everybody could: they must not trip over each other.
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import path from 'node:path'; import { execFileSync } from 'node:child_process';
 import { start, until, sleep, windows } from './harness.mjs'; import { ME, FRIEND, GUILD, TEXT, VOICE, VOICE2, DM } from './discord.mjs';
-const root = path.join(import.meta.dirname, '..'), ids = ['plugins', 'dist/equicord', 'dist/equicord2', '../featherlight'].flatMap(d => fs.readdirSync(path.join(root, d)).filter(f => f.endsWith('.js')).filter(f => !windows || (!['arabic.js', 'volume-booster.js'].includes(f) && !/^\/\/ @looks /m.test(fs.readFileSync(path.join(root, d, f), 'utf8')))).map(f => f.slice(0, -3))); // the rest is not made for Windows yet
+const root = path.join(import.meta.dirname, '..'), ids = ['plugins', 'dist/equicord', 'dist/equicord2', '../featherlight'].flatMap(d => fs.readdirSync(path.join(root, d)).filter(f => f.endsWith('.js')).map(f => f.slice(0, -3)));
 const quietly = { 'message-burst': {}, 'silent-typing': {} };
 test('every plugin runs beside every other', async () => {
-  const j = await start({ plugins: ids, installed: true, pages: true, config: { settings: quietly } });
+  const j = await start({ plugins: ids, installed: true, pages: true, looks: true, config: { settings: quietly } });
   try {
     const g = await j.gateway(); let s = await j.panel('state'); assert.equal(s.plugins.length, ids.length); assert.deepEqual(s.plugins.filter(p => !p.running || p.error).map(p => [p.id, p.error]), []);
     const voice = (u, c, more = {}) => g.server.dispatch('VOICE_STATE_UPDATE', { user_id: u.id, guild_id: GUILD, channel_id: c, session_id: u === ME ? g.server.session : 'f', self_mute: false, self_deaf: false, member: { user: u, nick: null, roles: [] }, ...more });

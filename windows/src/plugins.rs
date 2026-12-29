@@ -419,6 +419,7 @@ impl Host {
 
     pub fn log(&self, plugin: &str, level: &str, text: &str) {
         eprintln!("[{plugin}] {level}: {text}");
+        crate::crash::line(&self.paths.data, &self.hub.tokens(), plugin, level, text);
         let mut log = self.log.lock().unwrap();
         if log.len() == 1000 {
             log.pop_front();
@@ -560,7 +561,8 @@ impl Host {
                         };
                         // Not everything that works inside Phoenix is made for Windows yet
                         let there = |file: &String| self.paths.data.join("native").join(crate::os::library(file)).is_file();
-                        if cfg!(windows) && (m.looks.is_some() || id == "volume-booster" || !m.native.as_ref().is_none_or(there)) {
+                        let changer = || self.paths.changer().is_file();
+                        if cfg!(windows) && ((m.looks.is_some() || id == "volume-booster") && !changer() || !m.native.as_ref().is_none_or(there)) {
                             continue;
                         }
                         out.insert(id.to_owned(), Manifest { user, path: path.clone(), ..m });
@@ -835,7 +837,7 @@ impl Host {
     fn as_it_is(&self) -> Began {
         let on: Vec<_> = self.installed().into_values().filter(|m| self.is_on(m) && self.may_run(m)).collect();
         Began {
-            plugins: on.iter().filter(|m| m.looks.is_some() || m.restart || m.id == "arabic").map(|m| m.id.clone()).collect(),
+            plugins: on.iter().filter(|m| m.looks.is_some() || m.restart || cfg!(windows) && m.id == "volume-booster" || m.id == "arabic").map(|m| m.id.clone()).collect(),
             stereo: self.config.lock().unwrap().stereo_how(),
             files: crate::update::installed_at(),
         }
@@ -859,7 +861,12 @@ impl Host {
     pub fn write_looks(&self) -> Result<bool> {
         let mut out = serde_json::Map::new();
         for m in self.installed().into_values() {
-            let (Some(name), true) = (&m.looks, self.is_on(&m)) else { continue };
+            // On Windows this one is done there too, up to 1000%
+            let louder = cfg!(windows) && m.id == "volume-booster";
+            let (Some(name), true) = (m.looks.clone().or_else(|| louder.then(|| "VolumeBooster".to_owned())), self.is_on(&m)) else { continue };
+            if louder {
+                out.insert("plugins.VolumeBooster.multiplier".into(), json!(5));
+            }
             out.insert(format!("plugins.{name}.enabled"), json!(true));
             let config = self.config.lock().unwrap();
             for (key, value) in config.settings.get(&m.id).into_iter().flatten() {
@@ -1106,6 +1113,15 @@ impl Host {
         drop(toasts);
         self.changed.notify_waiters();
         Ok(())
+    }
+
+    /// Opens a voice room's page without joining it, for a press VoiceChatDoubleClick held back.
+    pub fn show_room(&self, channel: &str) {
+        let guild = self.hub.state.lock().unwrap().query("channel", channel)["guild_id"].take();
+        if let (Some(guild), true) = (guild.as_str(), self.runs("voice-chat-double-click")) {
+            self.toasts.lock().unwrap().push(json!({ "open": format!("discord://-/channels/{guild}/{channel}") }));
+            self.changed.notify_waiters();
+        }
     }
 
     /// Discord shows `channel` now.
@@ -1998,7 +2014,7 @@ impl Bridge {
             // Something small Jisr's pages can change in Discord by themselves
             "native" if value(0)["tweak"].is_string() => {
                 let tweak = value(0)["tweak"].take();
-                if tweak != "spotify" && tweak != "volume" {
+                if tweak != "spotify" && tweak != "volume" && tweak != "join-twice" {
                     bail!("no such tweak: {tweak}");
                 }
                 self.host.natives.lock().unwrap().insert(id.clone(), json!({ "plugin": id, "tweak": tweak }));

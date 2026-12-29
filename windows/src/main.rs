@@ -3,6 +3,7 @@
 mod accounts;
 mod codec;
 mod config;
+mod crash;
 mod debug;
 mod gateway;
 mod listen;
@@ -84,6 +85,11 @@ fn tray(host: Arc<plugins::Host>) {
                 });
             }
             // This run ends by itself once its Discord is gone
+            os::Tray::Crashes => {
+                let folder = crash::folder(&host.paths.data);
+                let _ = std::fs::create_dir_all(&folder);
+                os::show(&folder);
+            }
             os::Tray::Quit => os::close(os::ours(&std::process::id().to_string(), CHILD.load(std::sync::atomic::Ordering::Relaxed)), true),
         }
     });
@@ -97,6 +103,9 @@ fn main() -> Result<()> {
     // Whoever starts Jisr from an icon on Windows sees no terminal
     let told = cfg!(windows) && !args.first().is_some_and(|a| ["update", "phoenix", "unpack"].contains(&a.as_str()));
     let end = start(args);
+    if let Err(err) = &end {
+        crash::ended(err);
+    }
     if let (Err(err), true) = (&end, told) {
         os::toast("Jisr", &format!("{err:#}"));
     }
@@ -203,6 +212,20 @@ async fn run(paths: config::Paths, args: Vec<String>) -> Result<i32> {
         println!("{} plugins", update::unpack(&host.paths, &serde_json::from_slice(&std::fs::read(file)?)?)?);
         return Ok(0);
     }
+    crash::watch(&host.paths.data);
+    crash::know(&host);
+    let _alive = crash::Alive::begin(&host.paths.data, &host.paths.runtime);
+    #[cfg(feature = "test-upstream")]
+    if let Some(how) = std::env::var("JISR_TEST_FALL").ok().filter(|_| !crash::folder(&host.paths.data).exists()) {
+        tokio::spawn(async move {
+            tokio::time::sleep(Duration::from_millis(1500)).await;
+            match how.as_str() {
+                "panic" => panic!("a test fell for 123456789012345678"),
+                // SAFETY: none, that is the point
+                _ => unsafe { std::ptr::null_mut::<u8>().write_volatile(1) },
+            }
+        });
+    }
     host.sync_all().await;
     tokio::spawn(listen::follow(host.clone()));
 
@@ -270,7 +293,7 @@ async fn discord(host: &Arc<plugins::Host>, args: &[String], proxy: &str, bundle
         let library = std::env::current_exe()?.with_file_name(os::FILES[2]);
         let pages = config.pages && library.is_file() && config.pages_off_for.as_ref() != Some(&build);
         let _ = std::fs::remove_file(host.looks_file());
-        let changer = library.with_file_name(os::LOOKS);
+        let changer = host.paths.changer();
         let allowed = config.looks_off_for.as_ref() != Some(&build);
         let looks = changer.is_file() && allowed && host.write_looks()?;
         host.natives_off.store(!allowed, std::sync::atomic::Ordering::Relaxed);
@@ -281,35 +304,43 @@ async fn discord(host: &Arc<plugins::Host>, args: &[String], proxy: &str, bundle
             let _ = std::fs::remove_file(host.looks_file());
         }
         let inside: Vec<&Path> = [(pages, library.as_path()), (looks, changer.as_path())].into_iter().filter(|(on, _)| *on).map(|(_, file)| file).collect();
+        let (began, before) = (Instant::now(), crash::places(&host.paths.data));
         let end = session(host, &config, &program, args, proxy, bundle, access, &inside, pages, people, hover).await?;
         if restarting() {
             return Ok(end.code);
+        }
+        if end.crashed {
+            let inside: Vec<&str> = [(pages, "pages"), (hover, "hover buttons"), (people, "buttons beside people"), (looks, "looks"), (natives, "libraries"), (config.stereo, "stereo")].into_iter().filter(|(on, _)| *on).map(|(_, name)| name).collect();
+            crash::discord(host, end.code, began.elapsed(), before, &if inside.is_empty() { "nothing".to_owned() } else { inside.join(", ") });
         }
         // One thing after another, so that what did nothing wrong stays on
         if hover && host.runs("user-voice-show") && end.crashed {
             host.log("jisr", "error", "Discord crashed with UserVoiceShow's button on people's rows, so that is off for this version");
             host.change(|c| c.hover_off_for = Some(build))?;
-            os::toast("Jisr", "Discord كرّش، فطفّيت زر النقل اللي يطلع فوق الأشخاص وفتحته من جديد. الباقي شغال.");
+            os::toast("Jisr", "Discord كرّش، فطفّيت زر النقل اللي يطلع فوق الأشخاص وفتحته من جديد. الباقي شغال. السجل في Crash Logs.");
             continue;
         }
         if people && end.crashed {
             host.log("jisr", "error", "Discord crashed with VoiceButtons' buttons beside people, so those are off for this version");
             host.change(|c| c.people_off_for = Some(build))?;
-            os::toast("Jisr", "Discord كرّش، فطفّيت أزرار VoiceButtons جنب الناس وفتحته من جديد. الباقي شغال.");
+            os::toast("Jisr", "Discord كرّش، فطفّيت أزرار VoiceButtons جنب الناس وفتحته من جديد. الباقي شغال. السجل في Crash Logs.");
             continue;
         }
         if (looks || natives) && end.crashed {
             host.log("jisr", "error", "Discord crashed with plugins that change it on, so those are off for this version");
             host.change(|c| c.looks_off_for = Some(build))?;
-            os::toast("Jisr", "Discord كرّش، فطفّيت البلوقنات اللي تغيّر شكله وصوته، وفتحته من جديد. الباقي شغال.");
+            os::toast("Jisr", "Discord كرّش، فطفّيت البلوقنات اللي تغيّر شكله وصوته، وفتحته من جديد. الباقي شغال. السجل في Crash Logs.");
             continue;
         }
         if !(pages && end.crashed) {
+            if end.crashed {
+                os::toast("Jisr", &format!("Discord كرّش. {}", crash::WHERE));
+            }
             return Ok(end.code);
         }
         host.log("jisr", "error", "Discord crashed with Jisr's settings pages on, so they are off for this version");
         host.change(|c| c.pages_off_for = Some(build))?;
-        os::toast("Jisr", "Discord كرّش، فطفّيت صفحات Jisr داخل الإعدادات وفتحته من جديد. الباقي شغال.");
+        os::toast("Jisr", "Discord كرّش، فطفّيت صفحات Jisr داخل الإعدادات وفتحته من جديد. الباقي شغال. السجل في Crash Logs.");
     }
 }
 

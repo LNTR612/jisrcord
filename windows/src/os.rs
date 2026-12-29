@@ -31,6 +31,8 @@ pub enum Tray {
     Restart,
     /// Every plugin off, or those that went off this way on again.
     Plugins,
+    /// The folder with what was written down when something crashed.
+    Crashes,
     Quit,
 }
 

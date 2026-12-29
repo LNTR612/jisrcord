@@ -45,6 +45,10 @@ pub mod streaming_codec_disabler;
 pub mod unlimited_accounts;
 #[path = "../../target/equicord2-source/crates/equicord-loader/src/patches/unlocked_avatar_zoom.rs"]
 pub mod unlocked_avatar_zoom;
+/// Linux has one in Jisr's pages, which also holds back what gets too loud.
+#[cfg(windows)]
+#[path = "../../target/equicord2-source/crates/equicord-loader/src/patches/volume_booster.rs"]
+pub mod volume_booster;
 /// Drawn by a part that is not used here.
 pub mod better_activities {
     pub unsafe fn decorate(_: *mut u8, _: usize) {}

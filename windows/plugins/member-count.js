@@ -30,7 +30,9 @@ jisr.plugin({
   buttons: [{ id: "counts", place: "members", items: () => (counts.get(here) ?? []).map((n, i) => ({ id: ["online", "all"][i], label: written(n) })) }],
   events: {
     GUILD_MEMBER_LIST_UPDATE: (m) => void keep(m.guild_id, m.online_count, m.member_count),
+    // The two systems call it differently
     "equicord:channel-select": (m) => void go(m.guildId),
+    "jisr:channel-select": (m) => void go(m.guildId),
   },
   start() {
     const open = jisr.state.active();

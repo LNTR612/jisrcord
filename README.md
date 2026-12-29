@@ -17,7 +17,7 @@
 
 ## Features
 
-- **More than 170 plugins**, switched on and off in Discord's own settings.
+- **More than 190 plugins**, switched on and off in Discord's own settings.
 - **Stereo microphone**, up to 510 kbps.
 - **VoiceGoblin** tells you when someone you pick joins, switches or leaves voice.
 - **VoiceReplay** saves the last seconds of your voice channel. Nobody there is told, so ask them first.

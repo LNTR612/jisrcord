@@ -71,7 +71,7 @@ async function enrollAll(asked = false) {
       if (!asked && (!jisr.settings.autoEnrollQuests || jisr.storage.get("paused"))) break;
       const res = await enroll(q);
       if (!res.ok) { if (asked) jisr.toast(`وقف القبول (${res.status})`); break; }
-      await jisr.sleep(3000);
+      await jisr.sleep(5000);
     }
   } finally { enrolling = false; }
 }

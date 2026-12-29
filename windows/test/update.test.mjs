@@ -53,6 +53,23 @@ test.describe('updates', { concurrency: 3 }, () => {
     const j = await start({ installed: true, fault: true });
     try { const said = await until('written', () => fs.existsSync(j.at('data/jisr/crash.txt')) && fs.readFileSync(j.at('data/jisr/crash.txt'), 'utf8')); assert.match(said, /^\d{4}-\d\d-\d\dT[\d:]+Z c0000005 at [0-9a-f]+\+[0-9a-f]+ from( [0-9a-f]+\+[0-9a-f]+| \?)+\n/); assert.equal(said.trim().split('\n').length, 1); } finally { await j.stop(); }
   });
+  const reports = j => { try { return fs.readdirSync(j.at('data/jisr/crashes')).map(f => [f, fs.readFileSync(j.at('data/jisr/crashes', f), 'utf8')]); } catch { return []; } }, clean = text => assert.ok(!/\d{15}|secret-token|test@example/.test(text) && !text.toLowerCase().includes(os.homedir().toLowerCase()), text);
+  test('a crash of Discord is written down with what helps, and nobody in it', async () => {
+    const j = await start({ installed: true, pages: true, crash: true, plugins: ['no-track'] });
+    try {
+      const [name, text] = await until('the report', () => reports(j).find(([f]) => /discord/.test(f))); assert.match(name, /^\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d discord\.txt$/); assert.match(text, /^Discord crashed/); assert.match(text, /Jisr: \d+\.\d+\.\d+ /); assert.match(text, /Jisr had in it: pages/); assert.match(text, /no-track \d/); clean(text);
+      const env = await until('second start', () => { const e = JSON.parse(fs.readFileSync(j.at('env.json'))); return !e.JISR_UI && e; }); j.env.pid = env.pid; assert.equal(reports(j).length, 1);
+    } finally { await j.stop(); }
+  });
+  const falling = async (how, body) => { process.env.JISR_TEST_FALL = how; const j = await start({ installed: true, extra: { talk: '// @version 1\nconsole.error("user 123456789012345678 has secret-token");' } }).finally(() => delete process.env.JISR_TEST_FALL); try { await body(j); } finally { await j.stop(); } };
+  test('an error inside Jisr is written down, and it goes on', async () => falling('panic', async j => {
+    const [, text] = await until('the report', () => reports(j).find(([, t]) => /Jisr's log/.test(t))); assert.match(text, /^Jisr ran into an error of its own/); assert.match(text, /Where: src.main\.rs:\d+/); assert.match(text, /What: a test fell for :id/); assert.match(text, /talk 1 \(added by the user\)/); clean(text.replaceAll('secret-token', '')); assert.ok((await j.panel('state')).version, 'still there'); await until('told', () => /Crash Logs/.test(fs.readFileSync(j.at('toasts'), 'utf8')));
+  }));
+  test('a Jisr that falls is written down at the next start', { skip: !windows && 'the journal has it' }, async () => falling('fault', async j => {
+    await until('it fell', () => j.child.exitCode !== null || j.child.signalCode !== null, 9000); assert.deepEqual(reports(j), []); await j.again(true).then(e => (j.env.pid = e.pid));
+    const [, text] = await until('the report', () => reports(j)[0]); assert.match(text, /^Jisr ended without a word the last time/); assert.match(text, /c0000005 jisr\+[0-9a-f]+/); assert.match(text, /\[talk\] error/); clean(text.replaceAll('secret-token', '')); process.kill(JSON.parse(fs.readFileSync(j.at('data/jisr/run/panel.json'))).pid);
+  }));
+  test('one that ends as it should leaves nothing', async () => { const j = await start({ installed: true }); try { process.kill(j.env.pid); await until('it ended', () => j.child.exitCode !== null, 12000); assert.deepEqual(reports(j), []); const mark = j.at(windows ? 'data/jisr/run/alive' : 'run/jisr/alive'); assert.ok(!fs.existsSync(mark) || !fs.readFileSync(mark, 'utf8')); } finally { await j.stop(); } });
   test('one crash after another turns off one thing at a time', async () => {
     const j = await start({ installed: true, pages: true, crash: true, plugins: ['user-voice-show', 'voice-buttons', 'featherlight', 'no-track'] });
     try {
@@ -61,7 +78,7 @@ test.describe('updates', { concurrency: 3 }, () => {
       const said = (await j.panel('state')).log.filter(l => /crashed/.test(l.text)).map(l => /UserVoiceShow|VoiceButtons|change it|settings pages/.exec(l.text)[0]); assert.deepEqual(said, ['UserVoiceShow', 'VoiceButtons', 'change it', 'settings pages']); j.env.pid = env.pid;
     } finally { await j.stop(); }
   });
-  test('Discord comes back without what changes it, and keeps the rest', { skip: windows && 'looks/ is not made for Windows yet' }, async () => {
+  test('Discord comes back without what changes it, and keeps the rest', async () => {
     const j = await start({ installed: true, looks: true, crash: true, plugins: ['plain-folder-icon', 'no-track'] });
     try { const env = await until('second start', () => { const e = JSON.parse(fs.readFileSync(j.at('env.json'))); return !e.JISR_LOOKS && e; }); assert.ok(!(env.LD_PRELOAD ?? env.JISR_LOAD).includes('looks')); assert.ok(JSON.parse(fs.readFileSync(j.at('config/jisr/config.json'))).looks_off_for); assert.ok((await j.panel('state')).plugins.every(p => p.running)); j.env.pid = env.pid; } finally { await j.stop(); }
   });

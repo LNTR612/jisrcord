@@ -17,6 +17,11 @@ const TEXT: Color32 = Color32::from_rgb(243, 238, 239);
 const QUIET: Color32 = Color32::from_rgb(176, 160, 163);
 
 fn main() -> eframe::Result {
+    let before = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |what| {
+        work::note(&format!("The installer fell: {what}"));
+        before(what);
+    }));
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_title("Jisr Installer")
@@ -116,6 +121,9 @@ impl App {
                 ctx.request_repaint();
             };
             let end = job(&step).map_err(|err| format!("{err:#}"));
+            if let Err(why) = &end {
+                work::note(why);
+            }
             let _ = tell.send(News::Done(end));
             ctx.request_repaint();
         });

@@ -1,4 +1,4 @@
-// @version 1.3.0
+// @version 1.3.1
 // @default on
 // @permissions gateway rest
 const BUDGET = 10, WINDOW = 30000; // how often a mute is undone before it waits a little
@@ -55,14 +55,14 @@ async function fix(guild) {
   }
 }
 
-// Going back never stops, however often somebody throws us out. The first ten in a row go at once, and then one a
-// second: Discord closes the connection of who sends more than 120 things a minute, and nothing would go back then
+// Going back never stops, however often somebody throws us out. The first six in a row go at once, and then one
+// every 1.7 seconds. Faster looks like spam to Discord, and it closes the connection of who sends too much
 let turns = [];
 async function turn() {
   for (;;) {
     const now = Date.now();
-    turns = turns.filter((t) => now - t < 10000);
-    const left = turns.length < 10 ? 0 : turns.at(-1) + 1000 - now;
+    turns = turns.filter((t) => now - t < 10200);
+    const left = turns.length < 6 ? 0 : turns.at(-1) + 1700 - now;
     if (left <= 0) return void turns.push(now);
     await jisr.sleep(left);
   }
@@ -84,7 +84,7 @@ async function goBack(to) {
     await turn();
     if (trip !== to) return;
     try { jisr.send(4, { ...last, guild_id: to.guild, channel_id: to.channel }); } catch (err) { console.warn(err.message); } // the connection is away for a moment
-    await pause(to.pinned ? Math.min(30000, 4000 * 2 ** Math.max(0, tries - 2)) : 4000);
+    await pause(to.pinned ? Math.min(50000, 6700 * 2 ** Math.max(0, tries - 2)) : 6700);
     if (trip !== to) return;
     // Thrown out again on the way there
     if (to.again) {

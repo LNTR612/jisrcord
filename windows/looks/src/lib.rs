@@ -49,6 +49,9 @@ pub mod plugin_api {
 
 pub fn log(text: &str) {
     eprintln!("jisr looks: {text}");
+    // Discord on Windows has nowhere to say it
+    #[cfg(windows)]
+    let _ = std::fs::OpenOptions::new().create(true).append(true).open(home().join("looks.log")).and_then(|mut file| std::io::Write::write_all(&mut file, format!("{text}\n").as_bytes()));
 }
 
 fn install() {
@@ -68,6 +71,8 @@ fn install() {
         "StreamingCodecDisabler" streaming_codec_disabler "UnlimitedAccounts" unlimited_accounts
         "UnlockedAvatarZoom" unlocked_avatar_zoom "CustomSounds" native_audio
     }
+    #[cfg(windows)]
+    put_in! { "VolumeBooster" volume_booster }
 }
 
 /// A patch answers with one line or several.
@@ -90,7 +95,7 @@ impl<const N: usize> From<[String; N]> for Status {
 
 /// Before Phoenix's own code runs. Its helper programs start without this library.
 extern "C" fn start() {
-    let phoenix = std::env::current_exe().is_ok_and(|exe| exe.file_name().is_some_and(|name| name == "discord-phoenix"));
+    let phoenix = std::env::current_exe().is_ok_and(|exe| exe.file_name().is_some_and(|name| name == "discord-phoenix" || cfg!(windows) && name.eq_ignore_ascii_case("Discord.exe")));
     if phoenix && api::settings_model::open() {
         if std::panic::catch_unwind(install).is_err() {
             log("stopped early");
@@ -99,6 +104,18 @@ extern "C" fn start() {
     }
 }
 
+#[cfg(windows)]
+#[unsafe(no_mangle)]
+pub extern "system" fn DllMain(_: *mut std::ffi::c_void, reason: u32, _: *mut std::ffi::c_void) -> i32 {
+    // `jisr.dll` loads this before Discord's own code runs. What sends crash reports is the same program
+    if reason == 1 && std::env::var_os("DISCORD_DESKTOP_CRASH_REPORTER").is_none() {
+        let _ = std::fs::remove_file(home().join("looks.log"));
+        start();
+    }
+    1
+}
+
+#[cfg(not(windows))]
 #[used]
 #[unsafe(link_section = ".init_array")]
 static START: extern "C" fn() = start;

@@ -29,6 +29,17 @@ pub fn settings() -> PathBuf {
     folder("APPDATA").join("Jisr")
 }
 
+/// Writes down what went wrong, where Jisr keeps its own crashes. Nothing in it says whose computer it is.
+pub fn note(why: &str) {
+    let (folder, user) = (home().join("crashes"), folder("USERPROFILE").display().to_string());
+    let at = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |at| at.as_secs());
+    let mut text = format!("The installer stopped\n\nWhen: {at} (seconds since 1970)\nInstaller: {}\nJisr there: {}\nWhy: {why}\n", env!("CARGO_PKG_VERSION"), installed().unwrap_or_else(|| "none".into()));
+    while let Some(at) = text.to_ascii_lowercase().find(&user.to_ascii_lowercase()).filter(|_| user.len() > 3) {
+        text.replace_range(at..at + user.len(), "~");
+    }
+    let _ = std::fs::create_dir_all(&folder).and_then(|()| std::fs::write(folder.join(format!("installer {at}.txt")), text));
+}
+
 fn bin() -> PathBuf {
     home().join("bin")
 }

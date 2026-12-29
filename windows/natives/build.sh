@@ -3,7 +3,7 @@
 set -eu
 here="$(cd "$(dirname "$0")" && pwd)"
 case "$(uname -s)" in
-   MINGW* | MSYS*) out="$here/../target/windows/native"; for_system="$(rustc -vV | sed -n 's/^host: //p')"; pre=""; end=dll; list="voice-replay/native:voice_replay" ;;
+   MINGW* | MSYS*) out="$here/../target/windows/native"; for_system="$(rustc -vV | sed -n 's/^host: //p')"; pre=""; end=dll; list="mono-voices/native:mono_voices voice-replay/native:voice_replay" ;;
    *) out="$here/../target/native"; for_system=x86_64-unknown-linux-gnu; pre=lib; end=so; list="mono-voices/native:mono_voices voice-replay/native:voice_replay" ;;
 esac
 rm -rf "$out"; mkdir -p "$out"

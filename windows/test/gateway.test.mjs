@@ -160,7 +160,7 @@ run('dontcntrolme rejoins, undoes a mute, and goes back to a pin, with fake deaf
 run('dontcntrolme stops after a refusal and gives the disconnect back when it can not return', { plugins: ['dontcntrolme'], config: { settings: { dontcntrolme: { delay: 0.5 } } } }, async j => {
   const g = await j.gateway(); await j.api('GET', '/users/@me'); const s = g.server.session;
   g.json(op4(VOICE)); g.server.dispatch('VOICE_STATE_UPDATE', voice(ME.id, s, VOICE)); await g.wait('VOICE_STATE_UPDATE'); await sleep(50);
-  g.server.dispatch('VOICE_STATE_UPDATE', voice(ME.id, s, null)); await g.wait('VOICE_STATE_UPDATE', d => d.channel_id === null, 7000); await until('told', () => /ما قدرت أرجعك/.test(j.toasts()));
+  g.server.dispatch('VOICE_STATE_UPDATE', voice(ME.id, s, null)); await g.wait('VOICE_STATE_UPDATE', d => d.channel_id === null, 11000); await until('told', () => /ما قدرت أرجعك/.test(j.toasts()));
 });
 
 run('the detector goes by the sound that arrives', { plugins: ['fake-deafen-detector'] }, async j => {

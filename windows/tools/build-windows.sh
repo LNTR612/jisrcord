@@ -15,3 +15,4 @@ cp "$CARGO_TARGET_DIR/release/jisr.exe" target/jisr.dll target/jisr-pages.dll ta
 (cd installer && cargo build --release)
 cp "$CARGO_TARGET_DIR/release/jisr-installer.exe" target/windows/
 natives/build.sh
+looks/build.sh

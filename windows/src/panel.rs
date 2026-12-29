@@ -149,6 +149,8 @@ impl Panel {
                 let event = text("event")?;
                 if event == "channel-select" {
                     self.host.opened(text("id")?).await;
+                } else if event == "room-press" {
+                    self.host.show_room(text("id")?);
                 } else if ["keydown", "extension-click"].contains(&event) {
                     self.host.saw(event, body["data"].clone()).await;
                 }

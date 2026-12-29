@@ -296,3 +296,20 @@ pub fn usage(pid: u32) -> Option<(u64, u64)> {
     let time = part.get(11)?.parse::<u64>().ok()? + part.get(12)?.parse::<u64>().ok()?;
     Some((part.get(21)?.parse::<u64>().ok()? * page, time * 1000 / tick.max(1)))
 }
+
+pub fn show(folder: &Path) {
+    let _ = std::process::Command::new("xdg-open").arg(folder).spawn();
+}
+
+pub fn system() -> String {
+    let name = std::fs::read_to_string("/etc/os-release").ok().and_then(|all| all.lines().find_map(|l| l.strip_prefix("PRETTY_NAME=").map(|n| n.trim_matches('"').to_owned())));
+    name.unwrap_or_else(|| "Linux".into())
+}
+
+pub fn booted() -> Option<std::time::SystemTime> {
+    let up: f64 = std::fs::read_to_string("/proc/uptime").ok()?.split(' ').next()?.parse().ok()?;
+    std::time::SystemTime::now().checked_sub(std::time::Duration::from_secs_f64(up))
+}
+
+/// The system's own journal has it.
+pub fn watch_faults(_file: &Path) {}

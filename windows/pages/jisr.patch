@@ -4189,7 +4189,7 @@ index 4dc4484..0dfb8fc 100644
  }
  
 diff --git a/crates/runtime-desktop/src/lib.rs b/crates/runtime-desktop/src/lib.rs
-index 561fa43..89de9d4 100644
+index 561fa43..c593c23 100644
 --- a/crates/runtime-desktop/src/lib.rs
 +++ b/crates/runtime-desktop/src/lib.rs
 @@ -65,6 +65,7 @@ mod folder_icons;
@@ -4231,7 +4231,7 @@ index 561fa43..89de9d4 100644
  #[cfg(x86_desktop)]
  mod profiles;
  mod rail_row;
-@@ -522,6 +531,390 @@ pub(crate) fn sret_wrap(addr: usize) -> Result<usize, &'static str> {
+@@ -522,6 +531,392 @@ pub(crate) fn sret_wrap(addr: usize) -> Result<usize, &'static str> {
     }
  }
  
@@ -4479,6 +4479,7 @@ index 561fa43..89de9d4 100644
 +   feature("server_list", || server_list::install(&image, &ix));
 +   feature("member_count", || member_count::install(&image, &ix));
 +   feature("user_panel", || user_panel::install(&image, &ix));
++   feature("voice_join", || voice_join::install(&image, &ix));
 +   feature("spotify", || spotify::install(&ix));
 +   feature("message_box", || buttons::install(&image, &ix));
 +   feature("gpui_actions", || gpui_actions::install(&ix));
@@ -4602,6 +4603,7 @@ index 561fa43..89de9d4 100644
 +   }, |tweaks| {
 +      let wants = |name| tweaks.iter().any(|tweak| tweak == name);
 +      spotify::keep_playing(wants("spotify"));
++      voice_join::twice(wants("join-twice"));
 +      #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
 +      phoenix_runtime::native::jisr_loud(wants("volume"));
 +   }, |title, text, yes, no| {
@@ -4622,7 +4624,7 @@ index 561fa43..89de9d4 100644
  /// The target and its swapped gateway registry, once [`prepare`] hooked them.
  static PREPARED: Mutex<Option<(Image<'static>, &'static GatewayRegistry)>> = Mutex::new(None);
  
-@@ -740,30 +1133,7 @@ pub fn prepare(home: &Path) -> Result<(), Error> {
+@@ -740,30 +1135,7 @@ pub fn prepare(home: &Path) -> Result<(), Error> {
        feature("optimistic_delete", || {
           accessories::install_optimistic_delete(&image, &ix);
        });
@@ -4654,7 +4656,7 @@ index 561fa43..89de9d4 100644
     }
     feature("message", || message::install(&ix));
     health::log_summary();
-@@ -1184,6 +1554,7 @@ impl Platform for Desktop {
+@@ -1184,6 +1556,7 @@ impl Platform for Desktop {
              let icon = button.icon.as_ref().and_then(icons::path);
              buttons::set(place, buttons::Button {
                 picker: None,
@@ -4662,7 +4664,7 @@ index 561fa43..89de9d4 100644
                 id,
                 label,
                 tint,
-@@ -1208,11 +1579,14 @@ impl Platform for Desktop {
+@@ -1208,11 +1581,14 @@ impl Platform for Desktop {
                 id,
                 label,
                 ghost: button.style == ButtonStyle::Ghost,
@@ -4677,7 +4679,7 @@ index 561fa43..89de9d4 100644
                 id,
                 label,
                 tint,
-@@ -1313,6 +1687,8 @@ impl Platform for Desktop {
+@@ -1313,6 +1689,8 @@ impl Platform for Desktop {
           return;
        };
        user_panel::set(user_panel::Panel {
@@ -4686,7 +4688,7 @@ index 561fa43..89de9d4 100644
           id,
           image: panel.image.clone(),
           title: panel.title.clone(),
-@@ -2799,11 +3175,17 @@ fn install_update(
+@@ -2799,11 +3177,17 @@ fn install_update(
  fn open_url(url: &str) -> Result<(), UiRefusal> {
     // Windows may route discord:// to another client. Phoenix forwards a link
     // passed on its command line to the running window.
@@ -4708,7 +4710,7 @@ index 561fa43..89de9d4 100644
           .map_err(|_| UiRefusal::Failed);
     }
     phoenix_ui_desktop::open_url(url).map_err(|err| {
-@@ -2812,8 +3194,37 @@ fn open_url(url: &str) -> Result<(), UiRefusal> {
+@@ -2812,8 +3196,37 @@ fn open_url(url: &str) -> Result<(), UiRefusal> {
     })
  }
  
@@ -6651,6 +6653,204 @@ index db22646..e07c36f 100644
 +      let half = coming.shown(since + MOVE / 3);
 +      let back = Motion { id: 1, from: half, to: 0.0, since };
 +      assert!((back.shown(since) - half).abs() < 0.01 && back.shown(since + MOVE) < 0.01);
++   }
++}
+diff --git a/crates/runtime-desktop/src/voice_join.rs b/crates/runtime-desktop/src/voice_join.rs
+index 1854526..b838000 100644
+--- a/crates/runtime-desktop/src/voice_join.rs
++++ b/crates/runtime-desktop/src/voice_join.rs
+@@ -4,13 +4,18 @@
+ //! connects. They return `()` and own nothing, so skipping one cancels the
+ //! join, and they carry the channel id at `arg1` from 2.0 and at `arg4` before.
+ 
+-use std::sync::{
++use std::{
++   sync::{
++   Mutex,
+    OnceLock,
++   PoisonError,
+    atomic::{
+       AtomicBool,
+       AtomicUsize,
+       Ordering,
+    },
++   },
++   time::{Duration, Instant},
+ };
+ 
+ use phoenix_hook::image::Image;
+@@ -58,6 +63,7 @@ pub fn install(image: &Image<'static>, ix: &crate::located::LazyIndex<'_>) {
+          unsafe { crate::hook::<JoinFn>(image, addr, DETOURS[slot] as usize, "voice join") }
+       {
+          let _ = ORIG_JOINS[slot].set(orig);
++         JOINS.lock().unwrap_or_else(PoisonError::into_inner).push(addr);
+          hooked += 1;
+       }
+    }
+@@ -80,7 +86,145 @@ pub fn set_wasm_active(active: bool) {
+    WASM_ACTIVE.store(active, Ordering::Release);
+ }
+ 
++/// Jisr's VoiceChatDoubleClick is on: the first press on a room in the channel list only opens it.
++static TWICE: AtomicBool = AtomicBool::new(false);
++/// The room last pressed in the list, and when.
++static PRESSED: Mutex<Option<(u64, Instant)>> = Mutex::new(None);
++/// Where each join function is.
++static JOINS: Mutex<Vec<usize>> = Mutex::new(Vec::new());
++const DOUBLE: Duration = Duration::from_millis(500);
++
++/// Whether this press on `room` is the second of two.
++fn second(last: &mut Option<(u64, Instant)>, room: u64, now: Instant) -> bool {
++   if last.take().is_some_and(|(before, at)| before == room && now.duration_since(at) <= DOUBLE) {
++      return true;
++   }
++   *last = Some((room, now));
++   false
++}
++
++pub fn twice(on: bool) {
++   if on && !ready() {
++      log::warn!("voice join: not found in this version, so one press still joins");
++   }
++   if TWICE.swap(on, Ordering::AcqRel) != on {
++      log::info!("voice join: two presses {}", if on { "on" } else { "off" });
++   }
++}
++
++/// Whether the press came from the channel list. That calls the join function
++/// itself. The Join button of a room's page gets there by a jump at the end of
++/// a closure, so no call to it is on the stack, and always joins.
++#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
++fn from_list() -> bool {
++   use std::ffi::c_void;
++   unsafe extern "C" {
++      fn _Unwind_Backtrace(step: unsafe extern "C" fn(*mut c_void, *mut c_void) -> i32, to: *mut c_void) -> i32;
++      fn _Unwind_GetIP(at: *mut c_void) -> usize;
++   }
++   const DEPTH: usize = 12;
++   const STOP: i32 = 4;
++   unsafe extern "C" fn step(at: *mut c_void, to: *mut c_void) -> i32 {
++      // SAFETY: `to` is the list below, and `at` the unwinder's own.
++      let (all, ip) = unsafe { (&mut *to.cast::<Vec<usize>>(), _Unwind_GetIP(at)) };
++      all.push(ip);
++      if all.len() < DEPTH && ip != 0 { 0 } else { STOP }
++   }
++   let mut stack: Vec<usize> = Vec::with_capacity(DEPTH);
++   // SAFETY: the unwinder calls `step` with what it was given, on this thread.
++   unsafe { _Unwind_Backtrace(step, (&raw mut stack).cast()) };
++   let joins = JOINS.lock().unwrap_or_else(PoisonError::into_inner);
++   stack.into_iter().filter(|ip| *ip > 0x1000).any(|ip| {
++      // SAFETY: a return address has its call before it, in mapped code, and
++      // `call [rip+x]` reads its target from memory that is there.
++      unsafe {
++         let call = std::ptr::with_exposed_provenance::<u8>(ip - 6);
++         call.cast::<[u8; 2]>().read_unaligned() == [0xFF, 0x15]
++            && ip.checked_add_signed(call.add(2).cast::<i32>().read_unaligned() as isize)
++               .is_some_and(|slot| joins.contains(&std::ptr::with_exposed_provenance::<usize>(slot).read_unaligned()))
++      }
++   })
++}
++
++/// Windows' build calls it from closures in tables for the list, and for the
++/// Join button from a function of its own, which no table has. Whether one is in
++/// a table is looked up once for each.
++#[cfg(all(windows, target_arch = "x86_64"))]
++fn from_list() -> bool {
++   use std::ffi::c_void;
++   #[link(name = "kernel32")]
++   unsafe extern "system" {
++      fn RtlCaptureStackBackTrace(skip: u32, most: u32, to: *mut usize, hash: *mut u32) -> u16;
++      fn RtlLookupFunctionEntry(at: u64, base: *mut u64, history: *mut c_void) -> *const u32;
++   }
++   static KNOWN: Mutex<Vec<(usize, bool)>> = Mutex::new(Vec::new());
++   let mut stack = [0_usize; 24];
++   // SAFETY: it writes at most as many as there is room for.
++   let len = usize::from(unsafe { RtlCaptureStackBackTrace(0, 24, stack.as_mut_ptr(), std::ptr::null_mut()) });
++   let joins = JOINS.lock().unwrap_or_else(PoisonError::into_inner).clone();
++   for &ip in stack[..len].iter().filter(|ip| **ip > 0x1000) {
++      // SAFETY: a return address has its call before it, in mapped code.
++      let (call, to) = unsafe {
++         let call = std::ptr::with_exposed_provenance::<u8>(ip - 5);
++         (call.read(), ip.wrapping_add_signed(call.add(1).cast::<i32>().read_unaligned() as isize))
++      };
++      if call != 0xE8 || !joins.contains(&to) {
++         continue;
++      }
++      let mut base = 0;
++      // SAFETY: `ip` is in a loaded program, whose table stays.
++      let entry = unsafe { RtlLookupFunctionEntry(ip as u64, &raw mut base, std::ptr::null_mut()) };
++      if entry.is_null() {
++         return true;
++      }
++      // SAFETY: an entry begins with where the function does.
++      let function = base as usize + unsafe { entry.read() } as usize;
++      let mut known = KNOWN.lock().unwrap_or_else(PoisonError::into_inner);
++      if let Some((_, list)) = known.iter().find(|(at, _)| *at == function) {
++         return *list;
++      }
++      let list = in_a_table(base as usize, function);
++      log::info!("voice join: asked from {:#x}, {}", function - base as usize, if list { "the list" } else { "the button" });
++      known.push((function, list));
++      return list;
++   }
++   true
++}
++
++/// Whether the read-only data of the program at `base` points to `function`.
++#[cfg(all(windows, target_arch = "x86_64"))]
++fn in_a_table(base: usize, function: usize) -> bool {
++   // SAFETY: a loaded program begins with its headers, which name its parts, and
++   // those that are not code stay readable.
++   unsafe {
++      let at = |offset: usize| std::ptr::with_exposed_provenance::<u8>(base + offset);
++      let head = at(60).cast::<u32>().read_unaligned() as usize;
++      let parts = usize::from(at(head + 6).cast::<u16>().read_unaligned());
++      let first = head + 24 + usize::from(at(head + 20).cast::<u16>().read_unaligned());
++      (0..parts).map(|n| first + 40 * n).any(|part| {
++         if std::slice::from_raw_parts(at(part), 6) != b".rdata" {
++            return false;
++         }
++         let (size, start) = (at(part + 8).cast::<u32>().read_unaligned() as usize, at(part + 12).cast::<u32>().read_unaligned() as usize);
++         std::slice::from_raw_parts(at(start).cast::<usize>(), size / 8).contains(&function)
++      })
++   }
++}
++
++#[cfg(not(any(all(windows, target_arch = "x86_64"), all(target_os = "linux", target_arch = "x86_64"))))]
++fn from_list() -> bool {
++   true
++}
++
+ fn allow(channel_id: u64) -> bool {
++   if TWICE.load(Ordering::Acquire)
++      && from_list()
++      && !second(&mut PRESSED.lock().unwrap_or_else(PoisonError::into_inner), channel_id, Instant::now())
++   {
++      // Discord would open it only after joining
++      phoenix_runtime::jisr::saw("room-press", serde_json::json!({ "id": channel_id.to_string() }));
++      return false;
++   }
+    if !WASM_ACTIVE.load(Ordering::Acquire) {
+       return true;
+    }
+@@ -116,3 +260,19 @@ detours! {
+    join_2 => 2,
+    join_3 => 3,
+ }
++
++#[cfg(test)]
++mod tests {
++   use super::*;
++
++   #[test]
++   fn only_the_second_of_two_quick_presses_joins() {
++      let (start, ms) = (Instant::now(), Duration::from_millis);
++      let mut last = None;
++      assert!(!second(&mut last, 1, start));
++      assert!(second(&mut last, 1, start + ms(200)));
++      assert!(!second(&mut last, 1, start + ms(300)), "a third one starts over");
++      assert!(!second(&mut last, 2, start + ms(400)), "another room");
++      assert!(!second(&mut last, 2, start + ms(1000)), "too slow");
 +   }
 +}
 diff --git a/crates/runtime-desktop/src/voice_people.rs b/crates/runtime-desktop/src/voice_people.rs

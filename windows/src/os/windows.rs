@@ -277,6 +277,61 @@ pub async fn told_to_stop() {
     }
 }
 
+/// Opens a folder in Explorer.
+pub fn show(folder: &Path) {
+    // SAFETY: both texts end in zero and outlive the call
+    unsafe { windows_sys::Win32::UI::Shell::ShellExecuteW(std::ptr::null_mut(), wide("open").as_ptr(), wide(folder).as_ptr(), std::ptr::null(), std::ptr::null(), 1) };
+}
+
+/// The name and build of the system.
+pub fn system() -> String {
+    let mut version = windows_sys::Win32::System::SystemInformation::OSVERSIONINFOW { dwOSVersionInfoSize: size_of::<windows_sys::Win32::System::SystemInformation::OSVERSIONINFOW>() as u32, ..unsafe { std::mem::zeroed() } };
+    // SAFETY: the size is set, and unlike GetVersionEx this one tells the truth
+    unsafe { windows_sys::Wdk::System::SystemServices::RtlGetVersion(&mut version) };
+    format!("Windows {}.{}.{}", version.dwMajorVersion, version.dwMinorVersion, version.dwBuildNumber)
+}
+
+/// When the computer was turned on.
+pub fn booted() -> Option<std::time::SystemTime> {
+    // SAFETY: it takes nothing and always answers
+    std::time::SystemTime::now().checked_sub(std::time::Duration::from_millis(unsafe { windows_sys::Win32::System::SystemInformation::GetTickCount64() }))
+}
+
+static FAULT: std::sync::OnceLock<Vec<u16>> = std::sync::OnceLock::new();
+
+/// Writes down where this program falls, should it.
+pub fn watch_faults(file: &Path) {
+    use windows_sys::Win32::System::Diagnostics::Debug::{SetUnhandledExceptionFilter, EXCEPTION_POINTERS};
+    /// Text in a place of its own, as a program that falls may have no working memory left.
+    struct Line([u8; 200], usize);
+    impl std::fmt::Write for Line {
+        fn write_str(&mut self, text: &str) -> std::fmt::Result {
+            let len = text.len().min(self.0.len() - self.1);
+            self.0[self.1..self.1 + len].copy_from_slice(&text.as_bytes()[..len]);
+            self.1 += len;
+            Ok(())
+        }
+    }
+    unsafe extern "system" fn fell(what: *const EXCEPTION_POINTERS) -> i32 {
+        use std::fmt::Write;
+        use windows_sys::Win32::Storage::FileSystem::{CreateFileW, WriteFile, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, FILE_GENERIC_WRITE};
+        let record = &*(*what).ExceptionRecord;
+        let (at, base) = (record.ExceptionAddress as usize, GetModuleHandleW(std::ptr::null()) as usize);
+        let mut line = Line([0; 200], 0);
+        let _ = writeln!(line, "{:08x} jisr+{:x}", record.ExceptionCode as u32, at.wrapping_sub(base));
+        if let Some(path) = FAULT.get() {
+            let file = CreateFileW(path.as_ptr(), FILE_GENERIC_WRITE, 0, std::ptr::null(), CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, std::ptr::null_mut());
+            let mut wrote = 0;
+            WriteFile(file, line.0.as_ptr(), line.1 as u32, &mut wrote, std::ptr::null_mut());
+        }
+        0 // Windows goes on as it would have
+    }
+    if FAULT.set(wide(file)).is_ok() {
+        // SAFETY: the function stays for as long as the program runs
+        unsafe { SetUnhandledExceptionFilter(Some(fell)) };
+    }
+}
+
 pub fn crashed(status: std::process::ExitStatus) -> bool {
     // Windows' own errors start with C. Ctrl+C is one of them and is no crash, and neither is the -1
     // some tools close a program with
@@ -470,7 +525,7 @@ unsafe extern "system" fn tray_window(window: windows_sys::Win32::Foundation::HW
         CLICKED if l as u32 == WM_LBUTTONUP => picked(Tray::Open),
         CLICKED if l as u32 == WM_RBUTTONUP => {
             let menu = CreatePopupMenu();
-            for (id, what, label) in [(1, MF_STRING, "Open Discord"), (4, MF_STRING, if PLUGINS_OFF.load(Relaxed) { "Turn Plugins Back On" } else { "Turn Off All Plugins" }), (2, MF_STRING, "Restart"), (0, MF_SEPARATOR, ""), (3, MF_STRING, "Quit Jisr and Discord")] {
+            for (id, what, label) in [(1, MF_STRING, "Open Discord"), (4, MF_STRING, if PLUGINS_OFF.load(Relaxed) { "Turn Plugins Back On" } else { "Turn Off All Plugins" }), (2, MF_STRING, "Restart"), (5, MF_STRING, "Crash Logs"), (0, MF_SEPARATOR, ""), (3, MF_STRING, "Quit Jisr and Discord")] {
                 AppendMenuW(menu, what, id, wide(label).as_ptr());
             }
             SetMenuDefaultItem(menu, 1, 0);
@@ -487,6 +542,7 @@ unsafe extern "system" fn tray_window(window: windows_sys::Win32::Foundation::HW
             2 => picked(Tray::Restart),
             3 => picked(Tray::Quit),
             4 => picked(Tray::Plugins),
+            5 => picked(Tray::Crashes),
             _ => {}
         },
         WM_CLOSE => {

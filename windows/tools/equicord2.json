@@ -121,7 +121,13 @@
  },
  "gameActivityToggle": {
   "id": "game-activity-toggle",
-  "ar": "زر يخفي نشاطك عن الناس"
+  "ar": "زر يخفي نشاطك عن الناس",
+  "change": [
+   [
+    "      let { body } = await RestAPI.get(\"/users/@me/connections\");\n",
+    "      // The answer holds tokens of the user's other accounts, so Jisr gives it to no plugin\n      let body = [];\n"
+   ]
+  ]
  },
  "ghosted": {
   "id": "ghosted",
@@ -308,7 +314,17 @@
  },
  "relationshipNotifier": {
   "id": "relationship-notifier",
-  "ar": "ينبهك إذا أحد حذفك أو انطردت من سيرفر، حتى لو كنت مسكّر"
+  "ar": "ينبهك إذا أحد حذفك أو انطردت من سيرفر، حتى لو كنت مسكّر",
+  "change": [
+   [
+    "      checking = !0;\n      try {\n        let [user, guilds,",
+    "      checking = !0, clearTimeout(initialCheck);\n      try {\n        let [user, guilds,"
+   ],
+   [
+    "        log.warn(`could not load your servers, groups and friends: ${e instanceof Error ? e.message : e}`);",
+    "        if (active && /not signed in yet/.test(e?.message)) initialCheck = setTimeout(syncAndRunChecks, 2e3);\n        else log.warn(`could not load your servers, groups and friends: ${e instanceof Error ? e.message : e}`);"
+   ]
+  ]
  },
  "repeatMessages": {
   "id": "repeat-messages",
@@ -328,7 +344,13 @@
  },
  "scheduledMessages": {
   "id": "scheduled-messages",
-  "ar": "يرسل رسالتك بعد مدة أو في وقت تحدده"
+  "ar": "يرسل رسالتك بعد مدة أو في وقت تحدده",
+  "change": [
+   [
+    "      await new Promise((r) => setTimeout(r, 350));",
+    "      await new Promise((r) => setTimeout(r, 600));"
+   ]
+  ]
  },
  "sedEnhanced": {
   "id": "sed-enhanced",
@@ -451,9 +473,6 @@
  },
  "validUser": {
   "ar": "يعرف الشخص في منشن مجهول"
- },
- "vcDoubleClick": {
-  "ar": "تدخل الروم بضغطتين بدل وحدة"
  },
  "vcNarrator": {
   "ar": "ينطق مين دخل ومين طلع من رومك"

@@ -185,7 +185,7 @@
 | ViewIcons | كليك يمين: صورة الشخص وبنره وزينته، وأيقونة السيرفر أو القروب وبنره، بحجم كبير · View somebody's avatar, banner and decoration, and a server's or group's icon and banner, from the right-click menu |
 | ViewRaw | يطلع آخر رسالة بشكلها الخام · Copy and view the raw content/data of any message, channel or guild |
 | VoiceButtons | أزرار الخاص والميوت والدفن على كل شخص معك في الروم الصوتي، نفس بلوقن Equicord بإعداداته. الميوت والدفن عندك أنت بس، وللسيرفر كله من الإعدادات · Quickly DM, mute, or deafen any user right from the voice-call panel. Only for you, or for the whole server by a setting |
-| VoiceChatDoubleClick | تدخل الروم بضغطتين بدل وحدة · Join voice chats via double click instead of single click |
+| VoiceChatDoubleClick | ضغطة تفتح الروم الصوتي بس، وضغطتين تدخلك · One click only opens a voice channel, a double click joins it |
 | VoiceChatUtilities | يكتم أو ينقل أو يفصل أو يمنشن كل اللي في الروم، إذا عندك الصلاحية · This plugin allows you to perform multiple actions on an entire channel (move, mute, disconnect, etc.) (originally by dutake) |
 | VoiceDownload | يحمل الرسالة الصوتية · Adds a download to voice messages. (Opens a new browser tab) |
 | VoiceGoblin | غوبلن يعلمك لما يدخل أصحابك اللي تختارهم الصوت أو ينتقلون أو يطلعون، في السيرفرات المشتركة · A goblin that tells you when the friends you pick join, switch or leave voice, in servers you share |
