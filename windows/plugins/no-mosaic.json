@@ -1,0 +1,11 @@
+{
+  "name": "NoMosaic",
+  "description": "الصور تطلع تحت بعض بدل المربعات. يتطبق مع إعادة تشغيل Discord · Removes Discord image mosaic",
+  "authors": [
+    {
+      "name": "AutumnVN",
+      "id": "393694671383166998"
+    }
+  ],
+  "github": "https://github.com/Equicord/Equicord-2/tree/main/plugins/noMosaic"
+}

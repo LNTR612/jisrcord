@@ -1,0 +1,26 @@
+{
+  "name": "Arabic",
+  "description": "يخلي واجهة Discord بالعربي. تغيّر أي كلمة من ملف ~/.config/jisr/arabic.json · Discord's interface in Arabic",
+  "authors": [
+    {
+      "name": "LNTR612"
+    },
+    {
+      "name": "9at00"
+    }
+  ],
+  "based_on": [
+    {
+      "name": "mar",
+      "id": "672868164161372171"
+    },
+    {
+      "name": "nyiq",
+      "id": "372557867300945921"
+    },
+    {
+      "name": "Wick Studio"
+    }
+  ],
+  "github": "https://github.com/viciouscal/Vencord/tree/main/src/plugins/arabicUi"
+}

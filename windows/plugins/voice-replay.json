@@ -1,0 +1,6 @@
+{
+  "name": "VoiceReplay",
+  "description": "يحفظ آخر ثواني من الروم الصوتي في ملف، بزر أو اختصار. ما يوصل تنبيه لأحد في الروم، فخبّرهم إنك تسجل · Saves the last seconds of your voice channel to a file, with a button or a shortcut. Nobody in the channel is told, so tell them yourself",
+  "authors": [{ "name": "LNTR612" }, { "name": "9at00" }],
+  "github": "https://github.com/9at00/voice-replay"
+}

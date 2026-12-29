@@ -1,0 +1,9 @@
+{
+  "name": "LayoutFix",
+  "description": "يصلح الكلام المكتوب بلغة الكيبورد الغلط، مثل hgsghl تصير السلام · Turns text typed on the wrong keyboard layout back into Arabic or English",
+  "authors": [
+    {
+      "name": "LNTR612"
+    }
+  ]
+}

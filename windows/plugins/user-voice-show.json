@@ -1,0 +1,27 @@
+{
+  "name": "UserVoiceShow",
+  "description": "علامة على كل شخص في روم صوتي، ومن بروفايله تشوف مين معه أو تروح لمكانه أو تدخل عنده · Shows an indicator when a user is in a Voice Channel, and goes there from their profile",
+  "authors": [
+    {
+      "name": "LNTR612"
+    },
+    {
+      "name": "9at00"
+    }
+  ],
+  "based_on": [
+    {
+      "name": "Nuckyz",
+      "id": "235834946571337729"
+    },
+    {
+      "name": "LordElias",
+      "id": "319460781567639554"
+    },
+    {
+      "name": "omaw",
+      "id": "1155026301791514655"
+    }
+  ],
+  "github": "https://github.com/Equicord/Equicord-2/tree/main/plugins/userVoiceShow"
+}

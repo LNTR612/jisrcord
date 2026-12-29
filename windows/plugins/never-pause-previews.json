@@ -1,0 +1,11 @@
+{
+  "name": "NeverPausePreviews",
+  "description": "البث ما يوقف إذا طلعت من نافذة Discord. يتطبق مع إعادة تشغيل Discord · Prevents in-call/PiP previews (screenshare, streams, etc) from pausing even if the client loses focus",
+  "authors": [
+    {
+      "name": "vappstar",
+      "id": "747192967311261748"
+    }
+  ],
+  "github": "https://github.com/Equicord/Equicord-2/tree/main/plugins/neverPausePreviews"
+}

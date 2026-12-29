@@ -1,0 +1,11 @@
+{
+  "name": "PlainFolderIcon",
+  "description": "أيقونة المجلد بدون صور السيرفرات. يتطبق مع إعادة تشغيل Discord · Dont show the small guild icons in folders",
+  "authors": [
+    {
+      "name": "botato",
+      "id": "440990343899643943"
+    }
+  ],
+  "github": "https://github.com/Equicord/Equicord-2/tree/main/plugins/plainFolderIcon"
+}

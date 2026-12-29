@@ -1,0 +1,19 @@
+{
+  "name": "MarkdownTables",
+  "description": "يرتب جداول markdown في الرسايل · Render GitHub-style markdown tables in Discord messages.",
+  "authors": [
+    {
+      "name": "LNTR612"
+    },
+    {
+      "name": "9at00"
+    }
+  ],
+  "based_on": [
+    {
+      "name": "kiniyaku",
+      "id": "658209494609821699"
+    }
+  ],
+  "github": "https://github.com/Equicord/Equicord/tree/main/src/equicordplugins/markdownTables"
+}

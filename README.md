@@ -1,103 +1,64 @@
 <div align="center">
 
-<img src="assets/icon.png" width="128" alt="Jisr's icon: a red Discord logo on a black rounded square">
+<img src="assets/icon.png" width="120" alt="Jisr's icon">
 
 # Jisrcord
 
-**A light client mod for Discord Phoenix on Linux, written from scratch in Rust.**
+**A light, Arabic-first client mod for Discord Phoenix**
 
-![Platform](https://img.shields.io/badge/platform-linux%20x86--64-111) ![Discord](https://img.shields.io/badge/discord-phoenix-c8202f) ![License](https://img.shields.io/badge/license-GPL--3.0-2ea44f)
+![Beta](https://img.shields.io/badge/status-beta-c8202f) ![Windows](https://img.shields.io/badge/windows-10%2B-111) ![Linux](https://img.shields.io/badge/linux-x86--64-111) ![License](https://img.shields.io/badge/license-GPL--3.0-111)
 
-**English** · [العربية](README.ar.md)
-
-By [LNTR612](https://github.com/LNTR612) and [9at00](https://github.com/9at00)
+[**Download for Windows**](https://github.com/LNTR612/jisrcord/releases/download/windows-beta/jisr-installer.exe) · [Plugins](PLUGIN-LIST.md) · [العربية](README.ar.md)
 
 </div>
 
----
-
-Jisr (جسر, "bridge") starts Phoenix and sits between it and Discord as a local gateway. Plugins run in that gateway, each in its own sandbox. Discord's files stay as they are.
+> **This is a beta.** Expect some bugs, and please [report them](https://github.com/LNTR612/jisrcord/issues).
 
 ## Features
 
-- **197 plugins**, all listed in [PLUGIN-LIST.md](PLUGIN-LIST.md).
-- **Voice:** FakeDeafen, a detector for people who fake it, and dontcntrolme, which undoes server mutes and deafens and takes you back to the channel you pinned.
-- **Stereo microphone**, on by itself.
-- **Settings inside Discord:** Jisr has its own section there, with a page for plugins and one for updates.
-- **Buttons that plugins add** next to mute and deafen, in the server list and in the title bar.
-- **Your own plugins**, from a file or a GitHub link.
-- **Updates from GitHub** for Jisr, its plugins and the ones you add. An update that asks for more permissions stays off until you agree.
+- **More than 170 plugins**, switched on and off in Discord's own settings.
+- **Stereo microphone**, up to 510 kbps.
+- **MessageLogger** keeps deleted and edited messages on screen.
+- **Buttons in voice** to mute, deafen or message each person.
+- **Automatic updates**, and room for your own plugins.
 
-## Installation
+## Install
 
-This installs the latest release:
+### Windows
+
+1. Download [`jisr-installer.exe`](https://github.com/LNTR612/jisrcord/releases/download/windows-beta/jisr-installer.exe) and open it.
+2. Pick your Discord Phoenix, or let the installer download it, and press **Install**.
+3. Quit Discord from its tray icon, then start **Jisr**.
+
+The installer is not signed, so Windows may show a SmartScreen warning.
+
+### Linux
 
 ```sh
 curl -fsSL https://github.com/LNTR612/jisrcord/releases/latest/download/install.sh | sh
 ```
 
-Then:
+Then get Phoenix with `jisr phoenix`, quit Discord, and start **Jisr** from your applications.
 
-1. Get Discord Phoenix from Discord, about 340 MB:
-   ```sh
-   jisr phoenix
-   ```
-2. Quit Discord from its tray icon.
-3. Start **Jisr** from your applications.
+On both, your account needs access to Phoenix from Discord.
 
-Your account needs access to Phoenix from Discord. Jisr does not open that gate and does not extend an expired build.
+## For developers
 
-## Usage
-
-Everything is in Discord's settings under **Jisr Settings**. Commands work in any chat:
-
-| Command | What it does |
-|---|---|
-| `;jisr` | Lists every command |
-| `;jisr on <plugin>` | Turns a plugin on, `off` turns it off |
-| `;fd` | Fake deafen |
-| `;fakers` | Who fakes a deafen in your channel |
-| `;pin` | Pins you to your voice channel |
-
-## Your own plugins
-
-Put a `.js` file in `~/.config/jisr/plugins`, or add one by its GitHub link on the Plugins page. [PLUGINS.md](PLUGINS.md) explains how to write one.
-
-A plugin can do only what its permissions say, and never sees your token. The `rest` permission lets it act as you, so turn on only plugins you trust.
-
-## Building
-
-You need Rust, Node.js 24 and a C compiler.
+The Windows code is in [`windows`](windows), and these run from Git Bash. The Linux code is at the top. You need Rust, Node.js 24 and GCC, and LLVM on Windows.
 
 ```sh
-git clone https://github.com/LNTR612/jisrcord && cd jisrcord
+git clone https://github.com/LNTR612/jisrcord && cd jisrcord/windows
 npm ci && tools/get-plugins.sh
-looks/build.sh && natives/build.sh
-mkdir -p target && cc -O2 -fPIC -shared -s -o target/libjisr.so native/*.c
-pages/build.sh
-cargo build --release && node tools/release.mjs && ./install.sh
+pages/build.sh && tools/build-windows.sh && node tools/release.mjs
 ```
 
-The tests run against a pretend Discord:
+The installer ends up in `windows/dist/release`.
 
-```sh
-cargo test && cargo build --features test-upstream --target-dir target/mock && node --test test/
-```
-
-`./install.sh --uninstall` removes Jisr and keeps your plugins and settings.
-
-## Privacy
-
-- The certificate is made anew at every start. Its key stays in memory, and only Phoenix trusts it.
-- Jisr opens only `discord.com`, the gateway and voice. Everything else passes through encrypted.
-- Plugins never see login, payment or two-factor requests.
-
-## Credits
-
-[CREDITS.md](CREDITS.md) for the plugins, [Sunbird](https://github.com/sunbird-tools/sunbird) for the settings pages ([EUPL-1.2](pages/LICENSE-EUPL-1.2.txt), changes in [`pages`](pages/README.md)), [Nanda070](https://github.com/Nanda070/Vencord-FakeDeafenDetector) for the idea of the detector, and [9at00](https://github.com/9at00/dontcntrolme) for dontcntrolme. Part of the Arabic interface is from [arabicUi](https://github.com/viciouscal/Vencord/tree/main/src/plugins/arabicUi) by mar (GPL-3.0), built on [discord-arabic-translations](https://github.com/wickstudio/discord-arabic-translations) by Wick Studio ([MIT](lang/LICENSE-WICK-STUDIO.txt)).
-
-Jisr is [GPL-3.0-or-later](LICENSE).
+- [Write a plugin](PLUGINS.md)
+- [Write a theme](THEMES.md)
 
 ## Disclaimer
 
-Client modifications are against Discord's Terms of Service, and using one can get your account banned. Use it at your own risk. Not affiliated with Discord or Sunbird.
+Client mods are against Discord's Terms of Service, and using one can get your account banned. Use it at your own risk. This project is independent and not affiliated with Discord.
+
+By [LNTR612](https://github.com/LNTR612) and [9at00](https://github.com/9at00). Credits are in [CREDITS.md](CREDITS.md), and the settings pages are built on [Sunbird](https://github.com/sunbird-tools/sunbird). Licensed under [GPL-3.0-or-later](LICENSE).

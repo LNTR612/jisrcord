@@ -1,0 +1,11 @@
+{
+  "name": "GifPaste",
+  "description": "الـGIF ينحط رابطه في الشات بدل ما ينرسل. يتطبق مع إعادة تشغيل Discord · Makes picking a gif in the gif picker insert a link into the chatbox instead of instantly sending it",
+  "authors": [
+    {
+      "name": "V",
+      "id": "343383572805058560"
+    }
+  ],
+  "github": "https://github.com/Equicord/Equicord-2/tree/main/plugins/gifPaste"
+}

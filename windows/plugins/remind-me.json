@@ -1,0 +1,9 @@
+{
+  "name": "RemindMe",
+  "description": "كليك يمين على رسالة وتذكرك فيها بعدين، أو الأمر remind · Right-click a message to be reminded of it later",
+  "authors": [
+    {
+      "name": "LNTR612"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "name": "PreviewMessage",
+  "description": "يوريك رسالتك قبل ما ترسلها، لك وحدك · Lets you preview your message before sending it.",
+  "authors": [
+    {
+      "name": "LNTR612"
+    },
+    {
+      "name": "9at00"
+    }
+  ],
+  "based_on": [
+    {
+      "name": "Syncxv",
+      "id": "549244932213309442"
+    }
+  ],
+  "github": "https://github.com/Equicord/Equicord/tree/main/src/plugins/previewMessage"
+}

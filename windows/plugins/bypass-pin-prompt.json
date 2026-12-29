@@ -1,0 +1,11 @@
+{
+  "name": "BypassPinPrompt",
+  "description": "تثبيت الرسالة بدون سؤال. يتطبق مع إعادة تشغيل Discord · Bypass the pin prompt when using the pin functions",
+  "authors": [
+    {
+      "name": "thororen",
+      "id": "848339671629299742"
+    }
+  ],
+  "github": "https://github.com/Equicord/Equicord-2/tree/main/plugins/bypassPinPrompt"
+}

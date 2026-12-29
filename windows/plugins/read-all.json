@@ -1,0 +1,23 @@
+{
+  "name": "ReadAll",
+  "description": "زر فوق السيرفرات يضغط «Mark As Read» حق Discord على كل السيرفرات · A button above your servers that presses Discord's own Mark As Read on every server",
+  "authors": [
+    {
+      "name": "LNTR612"
+    },
+    {
+      "name": "9at00"
+    }
+  ],
+  "based_on": [
+    {
+      "name": "kemo",
+      "id": "715746190813298788"
+    },
+    {
+      "name": "krystalskullofficial",
+      "id": "929208515883569182"
+    }
+  ],
+  "github": "https://github.com/Equicord/Equicord/tree/main/src/plugins/readAllNotificationsButton"
+}

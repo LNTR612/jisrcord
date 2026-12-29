@@ -1,0 +1,15 @@
+{
+  "name": "ForceOwnerCrown",
+  "description": "تاج الأونر يطلع حتى في السيرفرات الكبيرة. يتطبق مع إعادة تشغيل Discord · Force the owner crown next to usernames even if the server is large.",
+  "authors": [
+    {
+      "name": "D3SOX",
+      "id": "201052085641281538"
+    },
+    {
+      "name": "Nickyux",
+      "id": "427146305651998721"
+    }
+  ],
+  "github": "https://github.com/Equicord/Equicord-2/tree/main/plugins/forceOwnerCrown"
+}

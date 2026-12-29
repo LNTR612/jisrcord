@@ -1,0 +1,9 @@
+{
+  "name": "ModView",
+  "description": "تواريخ الشخص ورتبه وصلاحياته في السيرفر، حتى لو ما عندك رتبة · Anyone's dates, roles and moderation permissions in a server",
+  "authors": [
+    {
+      "name": "LNTR612"
+    }
+  ]
+}

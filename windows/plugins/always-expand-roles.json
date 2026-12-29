@@ -1,0 +1,11 @@
+{
+  "name": "AlwaysExpandRoles",
+  "description": "رتب الشخص تطلع كلها مفتوحة في بروفايله. يتطبق مع إعادة تشغيل Discord · Always expands the role list in profile popouts",
+  "authors": [
+    {
+      "name": "Chloe",
+      "id": "1084592643784331324"
+    }
+  ],
+  "github": "https://github.com/Equicord/Equicord-2/tree/main/plugins/alwaysExpandRoles"
+}

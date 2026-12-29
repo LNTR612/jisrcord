@@ -1,0 +1,35 @@
+{
+  "name": "WhoReacted",
+  "description": "مين تفاعل مع الرسالة · Lists who reacted to a message",
+  "authors": [
+    {
+      "name": "LNTR612"
+    },
+    {
+      "name": "9at00"
+    }
+  ],
+  "based_on": [
+    {
+      "name": "V",
+      "id": "343383572805058560"
+    },
+    {
+      "name": "Kanna",
+      "id": "317728561106518019"
+    },
+    {
+      "name": "newwares",
+      "id": "421405303951851520"
+    },
+    {
+      "name": "paige",
+      "id": "1375697625864601650"
+    },
+    {
+      "name": "BioTomateDE",
+      "id": "1383525574508679228"
+    }
+  ],
+  "github": "https://github.com/Equicord/Equicord/tree/main/src/plugins/whoReacted"
+}

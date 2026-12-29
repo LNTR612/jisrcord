@@ -1,0 +1,23 @@
+{
+  "name": "ReviewDB",
+  "description": "تقييمات الناس داخل بروفايل كل شخص، وتقدر تكتب تقييمك. آيدي كل بروفايل تفتحه ينرسل لـ ReviewDB · Review other users (Adds a new settings to profiles)",
+  "authors": [
+    {
+      "name": "LNTR612"
+    },
+    {
+      "name": "9at00"
+    }
+  ],
+  "based_on": [
+    {
+      "name": "mantikafasi",
+      "id": "287555395151593473"
+    },
+    {
+      "name": "V",
+      "id": "343383572805058560"
+    }
+  ],
+  "github": "https://github.com/Equicord/Equicord/tree/main/src/plugins/reviewDB"
+}

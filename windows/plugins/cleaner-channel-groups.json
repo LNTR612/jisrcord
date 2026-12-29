@@ -1,0 +1,11 @@
+{
+  "name": "CleanerChannelGroups",
+  "description": "الفئة المقفولة تخفي كل روماتها. يتطبق مع إعادة تشغيل Discord · Hides all channels in collapsed categories, even if they have unread messages.",
+  "authors": [
+    {
+      "name": "justjxke",
+      "id": "852558183087472640"
+    }
+  ],
+  "github": "https://github.com/Equicord/Equicord-2/tree/main/plugins/cleanerChannelGroups"
+}

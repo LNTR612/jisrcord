@@ -1,38 +1,40 @@
 <div align="center">
 
-<img src="assets/icon.png" width="128" alt="أيقونة Jisr: شعار Discord أحمر على مربع أسود">
+<img src="assets/icon.png" width="120" alt="أيقونة جسر">
 
-# Jisr
+# Jisrcord
 
-<b dir="rtl">كلينت مود خفيف لـDiscord Phoenix على لينكس، مكتوب من الصفر بـRust.</b>
+**كلينت مود عربي وخفيف لـDiscord Phoenix**
 
-![Platform](https://img.shields.io/badge/platform-linux%20x86--64-111) ![Discord](https://img.shields.io/badge/discord-phoenix-c8202f) ![License](https://img.shields.io/badge/license-GPL--3.0-2ea44f)
+![Beta](https://img.shields.io/badge/status-beta-c8202f) ![Windows](https://img.shields.io/badge/windows-10%2B-111) ![Linux](https://img.shields.io/badge/linux-x86--64-111) ![License](https://img.shields.io/badge/license-GPL--3.0-111)
 
-[English](README.md) · **العربية**
-
-<span dir="ltr">[LNTR612](https://github.com/LNTR612) · [9at00](https://github.com/9at00)</span>
+[**تحميل لويندوز**](https://github.com/LNTR612/jisrcord/releases/download/windows-beta/jisr-installer.exe) · [البلوقنات](PLUGIN-LIST.md) · [English](README.md)
 
 </div>
 
----
-
 <div dir="rtl">
 
-جسر يشغّل Phoenix ويصير gateway محلي بينه وبين Discord. البلوقنات تشتغل في هالـgateway، وكل وحدة معزولة لحالها. ملفات Discord تبقى مثل ما هي.
+> **نسخة بيتا.** ممكن تلقى فيها أخطاء. إذا صار شيء، [اكتبه لنا](https://github.com/LNTR612/jisrcord/issues).
 
-## المميزات
+## وش فيه
 
-- **197 بلوقن**، والقائمة كاملة في [PLUGIN-LIST.md](PLUGIN-LIST.md).
-- **الصوت:** FakeDeafen، وكاشف للي يسوونه، و dontcntrolme اللي يفك عنك الميوت والدفن ويرجعك للروم اللي ثبّتّه.
-- **مايك ستريو** شغال لحاله.
-- **الإعدادات داخل Discord:** قسم خاص بـJisr، فيه صفحة للبلوقنات وصفحة للتحديثات.
-- **أزرار تضيفها البلوقنات** جنب الميوت والدفن، وفي قائمة السيرفرات، وفي شريط العنوان.
-- **بلوقناتك أنت**، من ملف أو رابط GitHub.
-- **تحديث من GitHub** لـJisr وبلوقناته واللي تضيفها. أي تحديث يطلب صلاحيات زيادة يوقف لين توافق.
+- **أكثر من 170 بلوقن**، تشغّلها وتطفيها من إعدادات ديسكورد.
+- **مايك ستيريو** لحد 510 kbps.
+- **MessageLogger** يخلي الرسايل المحذوفة والمعدّلة قدامك.
+- **أزرار في الروم** للميوت والدفن والخاص جنب كل شخص.
+- **تحديثات تلقائية**، وتقدر تضيف بلوقناتك أنت.
 
 ## التركيب
 
-ما فيه إصدار جاهز للتحميل للحين، فابنه بنفسك من [هنا](#البناء). ولما ينزل إصدار، هذا يركبه:
+### ويندوز
+
+1. حمّل [`jisr-installer.exe`](https://github.com/LNTR612/jisrcord/releases/download/windows-beta/jisr-installer.exe) وافتحه.
+2. اختر Discord Phoenix اللي عندك، أو خله ينزّله لك، واضغط **Install**.
+3. سكّر ديسكورد من أيقونته جنب الساعة، وشغّل **Jisr**.
+
+المثبّت غير موقّع، فممكن ويندوز يعرض لك تحذير SmartScreen.
+
+### لينكس
 
 </div>
 
@@ -42,65 +44,33 @@ curl -fsSL https://github.com/LNTR612/jisrcord/releases/latest/download/install.
 
 <div dir="rtl">
 
-وبعدها:
+بعدها نزّل Phoenix بالأمر `jisr phoenix`، وسكّر ديسكورد، وشغّل **Jisr** من قائمة البرامج.
 
-1. حمّل Discord Phoenix من Discord نفسه، حوالي 340 ميقا، بالأمر `jisr phoenix`.
-2. سكّر Discord من أيقونة التراي.
-3. شغّل **Jisr** من قائمة البرامج.
+على النظامين، حسابك لازم يكون عنده وصول لـPhoenix من ديسكورد.
 
-حسابك لازم يكون عنده وصول لـPhoenix من Discord. Jisr ما يفتح هالقفل ولا يمدد نسخة منتهية.
+## للمطورين
 
-## الاستخدام
-
-كل شي في إعدادات Discord تحت **Jisr Settings**. والأوامر تشتغل في أي شات:
-
-| الأمر | وش يسوي |
-|---|---|
-| `;jisr` | يعرض كل الأوامر |
-| `;jisr on <بلوقن>` | يشغل بلوقن، و`off` يطفيه |
-| `;fd` | الدفن الوهمي |
-| `;fakers` | مين مسوي دفن وهمي في رومك |
-| `;pin` | يثبتك في رومك |
-
-## بلوقناتك
-
-حط ملف `.js` في `~/.config/jisr/plugins`، أو أضفه برابط GitHub من صفحة البلوقنات. طريقة كتابته في [PLUGINS.md](PLUGINS.md).
-
-البلوقن ما يقدر إلا على الصلاحيات اللي كتبها، وما يشوف التوكن أبدًا. بس صلاحية `rest` تخليه يتصرف باسمك، فلا تشغل إلا اللي تثق فيه.
-
-## البناء
-
-تحتاج Rust و Node.js 24 ومترجم C.
+كود ويندوز في مجلد [`windows`](windows)، وتشغّل أوامره من Git Bash. وكود لينكس في المجلد الرئيسي. تحتاج Rust وNode.js 24 وGCC، وعلى ويندوز LLVM بعد.
 
 </div>
 
 ```sh
-git clone https://github.com/LNTR612/jisrcord && cd jisrcord
+git clone https://github.com/LNTR612/jisrcord && cd jisrcord/windows
 npm ci && tools/get-plugins.sh
-looks/build.sh && natives/build.sh
-mkdir -p target && cc -O2 -fPIC -shared -s -o target/libjisr.so native/*.c
-pages/build.sh
-cargo build --release && node tools/release.mjs && ./install.sh
+pages/build.sh && tools/build-windows.sh && node tools/release.mjs
 ```
 
 <div dir="rtl">
 
-الأمر `./install.sh --uninstall` يشيل Jisr ويخلي بلوقناتك وإعداداتك.
+المثبّت يطلع في `windows/dist/release`.
 
-## الخصوصية
-
-- الشهادة تتولد مع كل تشغيل، ومفتاحها في الذاكرة فقط، و Phoenix وحده يثق فيها.
-- Jisr يفتح فقط `discord.com` والـgateway والصوت. غيرها يمر مشفر.
-- البلوقنات ما تشوف طلبات الدخول ولا الدفع ولا التحقق بخطوتين.
-
-## الشكر
-
-[CREDITS.md](CREDITS.md) على البلوقنات، و [Sunbird](https://github.com/sunbird-tools/sunbird) على صفحات الإعدادات ([EUPL-1.2](pages/LICENSE-EUPL-1.2.txt)، والتغييرات في [`pages`](pages/README.md))، و [Nanda070](https://github.com/Nanda070/Vencord-FakeDeafenDetector) على فكرة الكاشف، و [9at00](https://github.com/9at00/dontcntrolme) على dontcntrolme. وجزء من التعريب من [arabicUi](https://github.com/viciouscal/Vencord/tree/main/src/plugins/arabicUi) لـmar (GPL-3.0)، المبني على [discord-arabic-translations](https://github.com/wickstudio/discord-arabic-translations) لـWick Studio ([MIT](lang/LICENSE-WICK-STUDIO.txt)).
-
-الرخصة [GPL-3.0-or-later](LICENSE).
+- [كيف تكتب بلوقن](PLUGINS.md)
+- [كيف تكتب ثيم](THEMES.md)
 
 ## تنبيه
 
-تعديل Discord مخالف لشروطه وممكن يحظر حسابك. الاستخدام على مسؤوليتك. Jisr ما له علاقة بـDiscord ولا Sunbird.
+تعديل ديسكورد يخالف شروط استخدامهم، وممكن ينحظر حسابك. استخدامه على مسؤوليتك. المشروع مستقل وما يتبع Discord.
+
+من [LNTR612](https://github.com/LNTR612) و[9at00](https://github.com/9at00). الحقوق والمصادر في [CREDITS.md](CREDITS.md)، وصفحات الإعدادات مبنية على [Sunbird](https://github.com/sunbird-tools/sunbird). الرخصة [GPL-3.0-or-later](LICENSE).
 
 </div>

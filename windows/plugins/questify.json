@@ -1,0 +1,18 @@
+{
+  "name": "Questify",
+  "description": "مهمات Discord: كم باقي لك، والجائزة، وإشعار للجديد، ودور للي قبلتها. المشاهدة واللعب عليك أنت · Your quests, their rewards, a notice for new ones, and a queue for those you accepted",
+  "authors": [
+    {
+      "name": "LNTR612"
+    },
+    {
+      "name": "9at00"
+    }
+  ],
+  "based_on": [
+    {
+      "name": "Etorix"
+    }
+  ],
+  "github": "https://github.com/Equicord/Equicord/tree/main/src/equicordplugins/questify"
+}

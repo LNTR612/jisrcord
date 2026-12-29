@@ -1,0 +1,9 @@
+{
+  "name": "ServerCloner",
+  "description": "ينسخ سيرفر برتبه ورومات لسيرفر جديد أو سيرفر عندك · Copies a server's roles and channels to a new server or one of yours",
+  "authors": [
+    {
+      "name": "LNTR612"
+    }
+  ]
+}
