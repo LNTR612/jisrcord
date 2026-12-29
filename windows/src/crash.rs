@@ -226,10 +226,15 @@ impl Alive {
 
 impl Drop for Alive {
     fn drop(&mut self) {
-        if std::fs::read_to_string(&self.0).is_ok_and(|pid| pid == std::process::id().to_string()) {
-            // Emptied too, as something that reads it can keep Windows from deleting it
-            let _ = std::fs::write(&self.0, "");
-            let _ = std::fs::remove_file(&self.0);
+        // A virus scanner can hold it for a moment, and a mark left behind would be taken for a crash
+        for _ in 0..40 {
+            match std::fs::read_to_string(&self.0) {
+                Ok(pid) if pid != std::process::id().to_string() => return,
+                Err(why) if why.kind() == std::io::ErrorKind::NotFound => return,
+                // Emptied too, as something that reads it can keep Windows from deleting it
+                Ok(_) if std::fs::write(&self.0, "").is_ok() => return drop(std::fs::remove_file(&self.0)),
+                _ => std::thread::sleep(Duration::from_millis(25)),
+            }
         }
     }
 }

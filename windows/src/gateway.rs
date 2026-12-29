@@ -75,9 +75,9 @@ fn named_in(token: &str) -> Option<String> {
 pub struct Hub {
     pub state: Mutex<State>,
     conn: Mutex<Option<Conn>>,
-    headers: Mutex<HeaderMap>,
+    headers: Arc<Mutex<HeaderMap>>,
     /// Every token Phoenix used this run, to know them when they turn up. Memory only.
-    tokens: Mutex<Vec<String>>,
+    tokens: Arc<Mutex<Vec<String>>>,
     pub http: reqwest::Client,
     next: AtomicU64,
     reached: AtomicBool,
@@ -115,7 +115,7 @@ pub fn now_snowflake() -> String {
 
 impl Hub {
     pub fn new(http: reqwest::Client) -> Self {
-        Self { state: Mutex::default(), conn: Mutex::default(), headers: Mutex::default(), tokens: Mutex::default(), http, next: AtomicU64::new(1), reached: AtomicBool::new(false), presence: Mutex::default(), accounts: Mutex::new(json!({})), all: Mutex::default() }
+        Self { state: Mutex::default(), conn: Mutex::default(), headers: Arc::default(), tokens: Arc::default(), http, next: AtomicU64::new(1), reached: AtomicBool::new(false), presence: Mutex::default(), accounts: Mutex::new(json!({})), all: Mutex::default() }
     }
 
     pub fn connected(&self) -> bool {
@@ -369,20 +369,21 @@ impl Hub {
         }
         self.no_token(path)?;
         self.no_token(&body.to_string())?;
-        let headers = self.headers.lock().unwrap().clone();
-        if headers.is_empty() {
+        let (headers, tokens) = (self.headers.clone(), self.tokens.clone());
+        // What only reads may be asked before the sign-in, and waits for it in `signed_in_soon`
+        if headers.lock().unwrap().is_empty() && method != "GET" {
             bail!("Discord is not signed in yet");
         }
         let (url, host) = crate::proxy::address("discord.com", &format!("/api/v9{path}"));
-        let mut request = self.http.request(method.parse()?, url).headers(headers).timeout(Duration::from_secs(20));
+        let mut request = self.http.request(method.parse()?, url).timeout(Duration::from_secs(20));
         if let Some(host) = host {
             request = request.header("host", host);
         }
         if !body.is_null() {
             request = request.header("content-type", "application/json").body(body.to_string());
         }
-        let known = self.tokens();
         let clean = move |mut answer: Value| {
+            let known = tokens.lock().unwrap().clone();
             if let Some(text) = answer["text"].as_str() {
                 answer["text"] = json!(secrets::veil(text.to_owned(), &known).0);
             }
@@ -390,7 +391,26 @@ impl Hub {
             answer
         };
         // When to ask, and whether again, is for `pace.rs`
-        Ok(async move { read(request.send().await.map_err(|e| e.without_url())?, false).await.map(clean) })
+        Ok(async move {
+            let signed_in = headers.lock().unwrap().clone();
+            if signed_in.is_empty() {
+                bail!("Discord is not signed in yet");
+            }
+            read(request.headers(signed_in).send().await.map_err(|e| e.without_url())?, false).await.map(clean)
+        })
+    }
+
+    /// Waits for the sign-in, as plugins often start before it. This comes before their turn in `pace.rs`:
+    /// after it, all that waited would go out at once.
+    pub async fn signed_in_soon(&self) -> Result<()> {
+        let began = std::time::Instant::now();
+        while self.headers.lock().unwrap().is_empty() {
+            if began.elapsed() > SIGN_IN_WAIT {
+                bail!("Discord is not signed in yet");
+            }
+            tokio::time::sleep(Duration::from_millis(250)).await;
+        }
+        Ok(())
     }
 
     /// The id of the account in front.
@@ -702,7 +722,19 @@ async fn incoming(host: &Host, conn: &Conn, text: Vec<u8>) -> Option<Vec<u8>> {
             host.notify(name, sign_in(d.get()));
         }
         // Some change what is in those lists, and get it all
-        if host.wants_ready() { host.hook("ready", name, d.get().to_owned()).await } else { Verdict::Keep }
+        match to_change(d.get()).filter(|_| host.wants_ready()) {
+            Some(less) => match host.hook("ready", name, less).await {
+                Verdict::Replace(new) => put_back(d.get(), &new).map_or(Verdict::Keep, Verdict::Replace),
+                other => other,
+            },
+            None => Verdict::Keep,
+        }
+    } else if name == "READY_SUPPLEMENTAL" {
+        // What plugins would change in it is Discord's alone, so there is nothing to wait for
+        if host.wants_event(name) {
+            host.notify(name, d.get().to_owned());
+        }
+        Verdict::Keep
     } else if host.wants_event(name) { host.hook("event", name, d.get().to_owned()).await } else { Verdict::Keep };
     // After the plugins, so while they run `state` still holds what was there before
     if name.starts_with("MESSAGE_") && host.wants_history() {
@@ -730,6 +762,29 @@ pub fn same_place(sent: &str, changed: &str) -> Option<String> {
             Some(value) => changed.insert(field.into(), *value),
             None => changed.remove(field),
         };
+    }
+    serde_json::to_string(&changed).ok()
+}
+
+/// How long a plugin's question to Discord waits for the sign-in.
+const SIGN_IN_WAIT: Duration = Duration::from_secs(60);
+
+/// Megabytes no plugin that changes READY looks at. They stay out of it, and are put back in what it answers.
+const NOT_CHANGED: [&str; 6] = ["read_state", "user_guild_settings", "experiments", "guild_experiments", "apex_experiments", "_trace"];
+
+fn to_change(data: &str) -> Option<String> {
+    let mut all: std::collections::BTreeMap<Cow<'_, str>, &RawValue> = serde_json::from_str(data).ok()?;
+    all.retain(|field, _| !NOT_CHANGED.contains(&field.as_ref()));
+    serde_json::to_string(&all).ok()
+}
+
+fn put_back(whole: &str, changed: &str) -> Option<String> {
+    type Fields<'a> = std::collections::BTreeMap<Cow<'a, str>, &'a RawValue>;
+    let (whole, mut changed): (Fields, Fields) = (serde_json::from_str(whole).ok()?, serde_json::from_str(changed).ok()?);
+    for big in NOT_CHANGED {
+        if let Some(value) = whole.get(big) {
+            changed.insert(big.into(), *value);
+        }
     }
     serde_json::to_string(&changed).ok()
 }
@@ -836,6 +891,15 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_changed_ready_gets_back_what_plugins_did_not_see() {
+        let whole = r#"{"user":{"id":"1"},"read_state":{"entries":[1]},"guilds":[1,2]}"#;
+        let less = to_change(whole).unwrap();
+        assert!(!less.contains("read_state") && less.contains("guilds"));
+        let back: Value = serde_json::from_str(&put_back(whole, r#"{"user":{"id":"1"},"guilds":[2]}"#).unwrap()).unwrap();
+        assert_eq!(back, json!({ "user": { "id": "1" }, "read_state": { "entries": [1] }, "guilds": [2] }));
+    }
 
     #[test]
     fn asks_for_every_server() {

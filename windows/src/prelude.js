@@ -389,21 +389,24 @@
   globalThis.fetch = jisr.fetch;
 
   // Each stage gets what the one before left. undefined keeps it, false drops it, an object replaces it.
-  const chain = (fns, value, ...rest) => {
+  const chain = (fns, value, name) => {
     let changed = false;
+    // Megabytes. Who changes something in these returns it, so they are not compared
+    const big = name === "READY" || name === "READY_SUPPLEMENTAL";
     for (const fn of fns) {
       if (!fn) continue;
-      const before = JSON.stringify(value);
-      const out = guard(fn, value, ...rest);
+      const before = big ? "" : JSON.stringify(value);
+      const out = guard(fn, value);
       if (out === false) return "false";
-      if (out && typeof out === "object" && typeof out.then !== "function") value = out;
-      if (JSON.stringify(value) !== before) changed = true;
+      const answered = out && typeof out === "object" && typeof out.then !== "function";
+      if (answered) value = out;
+      if (big ? answered : JSON.stringify(value) !== before) changed = true;
     }
     return changed ? JSON.stringify(value) : undefined;
   };
 
   const stages = {
-    event: (name, data) => chain([plugin.events?.[name], ...(extra.events[name] ?? [])], data),
+    event: (name, data) => chain([plugin.events?.[name], ...(extra.events[name] ?? [])], data, name),
     send: (op, data) => chain([plugin.send?.[op], ...(extra.send[op] ?? [])], data),
     message: (_, data) => chain([plugin.beforeMessage], data),
     edit: (_, data) => chain([plugin.beforeEdit], data),

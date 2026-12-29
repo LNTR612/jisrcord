@@ -351,3 +351,19 @@ test('two accounts at once: plugins live in the one in front, and move with it',
     j.front(ME.id); await until('back', () => file().filter(l => l === 'start jisr_test').length >= 1 && file().at(-1) === 'start jisr_test', 9000); await run(); await said('jisr_test asked, 1 servers, voice true'); assert.equal(asked(), 'secret-token');
   } finally { await j.stop(); }
 });
+
+test('what a plugin asks before the sign-in waits for it, and still holds no token', async () => {
+  const code = `// @version 1.0.0
+// @permissions rest
+jisr.plugin({ start() {
+  jisr.rest.get('/users/@me/guilds').then((r) => console.log('LATE ' + JSON.stringify(r)), (e) => console.log('LATE failed ' + e.message));
+  jisr.rest.post('/channels/1/messages', { content: 'x' }).then(() => console.log('POSTED'), (e) => console.log('NOT POSTED ' + e.message));
+} });`;
+  const j = await start({ extra: { early: code } });
+  try {
+    const said = async (re) => (await j.panel('state')).log.map((l) => l.text).find((t) => re.test(t));
+    await until('no writing before it', () => said(/NOT POSTED .*not signed in yet/)); await sleep(600); assert.equal(await said(/LATE/), undefined);
+    j.server.routes['GET /users/@me/guilds'] = (r) => [200, [{ id: '1', name: `my ${r.headers.authorization}`, token: r.headers.authorization }]];
+    await j.api('GET', '/users/@me'); const late = await until('the answer', () => said(/LATE/)); assert.match(late, /hidden-by-jisr/); assert.ok(!late.includes('secret-token'), late);
+  } finally { await j.stop(); }
+});

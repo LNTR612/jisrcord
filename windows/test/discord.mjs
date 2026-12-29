@@ -55,7 +55,7 @@ export function discord({ log = () => {}, routes = {} } = {}) {
     peer.onmessage = d => {
       const m = JSON.parse(d); it.sent.push(m); log('GW', d.toString().slice(0, 200)); it.emit('gateway', m, peer);
       if (m.op === 1) peer.json({ op: 11 });
-      if (m.op === 2) { peer.session = 'sess' + it.gateways.length; it.token = m.d.token; peer.dispatch('READY', (m.d.token === 'second-token' ? readySecond : ready)(peer.session)); peer.dispatch('READY_SUPPLEMENTAL', { guilds: [{ id: GUILD, voice_states: [], embedded_activities: [], activity_instances: [] }], merged_members: [[]], merged_presences: { friends: [], guilds: [[]] }, lazy_private_channels: [], disclose: [] }); }
+      if (m.op === 2) { peer.session = 'sess' + it.gateways.length; it.token = m.d.token; peer.dispatch('READY', (it.grow ?? (d => d))((m.d.token === 'second-token' ? readySecond : ready)(peer.session))); peer.dispatch('READY_SUPPLEMENTAL', { guilds: [{ id: GUILD, voice_states: [], embedded_activities: [], activity_instances: [] }], merged_members: [[]], merged_presences: { friends: [], guilds: [[]] }, lazy_private_channels: [], disclose: [] }); }
     };
     it.gateways.push(peer); peer.json({ op: 10, d: { heartbeat_interval: 41250, _trace: [] } });
   });

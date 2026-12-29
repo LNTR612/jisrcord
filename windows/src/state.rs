@@ -596,7 +596,11 @@ impl State {
             "roles" => self.roles.get(id).map(|(all, mine)| json!({ "all": parse(all), "mine": mine })).unwrap_or_default(),
             // Whether I can see it, as far as is known
             "sees" => json!(self.channels.get(id).is_none_or(|c| self.sees(&parse(c)))),
-            "channels" => self.channels.values().map(|c| parse(c)).filter(|c| id.is_empty() || c["guild_id"] == json!(id)).collect(),
+            // Asked for server after server by every plugin, so the others' are left as text
+            "channels" => {
+                let of = format!("\"guild_id\":\"{id}\"");
+                self.channels.values().filter(|c| id.is_empty() || c.contains(&of)).map(|c| parse(c)).filter(|c| id.is_empty() || c["guild_id"] == json!(id)).collect()
+            }
             "message" => self.pages.iter().chain(&self.messages).find(|m| *m.1 == *id).map(|m| parse(&m.2)).unwrap_or_default(),
             "messages" => self.messages.iter().chain(&self.pages).filter(|m| *m.0 == *id).map(|m| parse(&m.2)).collect(),
             "guild" => get(&self.guilds),

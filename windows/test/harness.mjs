@@ -67,7 +67,7 @@ export async function start({ temp, plugins = [], extra = {}, storage = {}, file
     const head = await new Promise((ok, no) => { let b = Buffer.alloc(0); const on = d => { b = Buffer.concat([b, d]); const i = b.indexOf('\r\n\r\n'); if (i < 0) return; t.off('data', on); /^HTTP\/1.1 101/.test(b) ? ok(b.subarray(i + 4)) : no(new Error(b.toString())); }; t.on('data', on); });
     return new Peer(t, { masked: true, head });
   };
-  const gateway = async (compress = 'zstd-stream', token = 'secret-token') => {
+  const gateway = async (compress = 'zstd-stream', token = 'secret-token', ms = undefined) => {
     const peer = await ws('gateway.discord.gg', `/?v=9&encoding=json${compress ? `&compress=${compress}` : ''}`);
     const unzip = compress === 'zstd-stream' ? zlib.createZstdDecompress() : compress ? zlib.createInflate() : null;
     const events = []; let held = '', last = 0;
@@ -77,7 +77,7 @@ export async function start({ temp, plugins = [], extra = {}, storage = {}, file
     peer.json = o => peer.write(JSON.stringify(o), 1); peer.events = events;
     peer.wait = (t, test = () => true, ms) => until(`event ${t}`, () => events.find(e => e.t === t && test(e.d)), ms);
     await until('HELLO', () => events.find(e => e.op === 10));
-    peer.json({ op: 2, d: { token } }); await peer.wait('READY_SUPPLEMENTAL');
+    peer.json({ op: 2, d: { token } }); await peer.wait('READY_SUPPLEMENTAL', undefined, ms);
     peer.server = server.gateways.at(-1); return peer;
   };
   const saved = JSON.parse(fs.readFileSync(at(windows ? 'data/jisr/run/panel.json' : 'run/jisr/panel.json')));

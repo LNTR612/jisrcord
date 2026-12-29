@@ -24,8 +24,13 @@ const PRESS_LIMIT: Duration = Duration::from_millis(1000);
 const LOAD_LIMIT: Duration = Duration::from_secs(2);
 /// Changing READY means reading megabytes, once for each sign in.
 const READY_LIMIT: Duration = Duration::from_secs(4);
+/// For a while after signing in, plugins go through every server and channel once.
+const SETTLE_LIMIT: Duration = Duration::from_millis(1500);
+const SETTLING: Duration = Duration::from_secs(30);
 const WAIT_LIMIT: Duration = Duration::from_millis(600);
+/// For all plugins together: so much, and some more for each that runs. All of READY has to fit beside them.
 const MEMORY_LIMIT: usize = 192 << 20;
+const MEMORY_EACH: usize = 3 << 20;
 
 pub const PERMISSIONS: &[&str] = &["gateway", "messages", "requests", "rest", "fetch", "db"];
 
@@ -1484,6 +1489,8 @@ struct Engine {
     /// How long each plugin ran lately, by what it did.
     times: HashMap<String, (Duration, u32)>,
     since: Instant,
+    /// When READY last came.
+    signed_in: Option<Instant>,
 }
 
 fn now_ms() -> u64 {
@@ -1499,7 +1506,7 @@ impl Engine {
         let deadline = Arc::new(AtomicU64::new(u64::MAX));
         let theirs = deadline.clone();
         runtime.set_interrupt_handler(Some(Box::new(move || now_ms() > theirs.load(Ordering::Relaxed))));
-        Self { host, runtime, deadline, plugins: BTreeMap::new(), times: HashMap::new(), since: Instant::now() }
+        Self { host, runtime, deadline, plugins: BTreeMap::new(), times: HashMap::new(), since: Instant::now(), signed_in: None }
     }
 
     fn run(mut self, rx: mpsc::Receiver<Msg>) {
@@ -1580,6 +1587,11 @@ impl Engine {
     fn enter(&mut self, id: &str, stage: &str, name: &str, data: &str, limit: Duration) -> Option<String> {
         let context = self.plugins.get(id)?.context.clone();
         let began = Instant::now();
+        if name == "READY" {
+            self.signed_in = Some(began);
+        }
+        let settling = self.signed_in.is_some_and(|at| at.elapsed() < SETTLING) && (stage == "done" || name == "READY_SUPPLEMENTAL");
+        let limit = if settling { limit.max(SETTLE_LIMIT) } else { limit };
         self.deadline.store(now_ms() + limit.as_millis() as u64, Ordering::Relaxed);
         let out = context.with(|ctx| {
             let run = || -> rquickjs::Result<Option<String>> {
@@ -1629,6 +1641,7 @@ impl Engine {
 
     fn sync(&mut self, ids: Vec<String>) {
         let installed = self.host.installed();
+        self.runtime.set_memory_limit(MEMORY_LIMIT + MEMORY_EACH * (self.plugins.len() + ids.len()));
         for id in ids {
             self.unload(&id);
             self.host.errors.lock().unwrap().remove(&id);
@@ -2072,10 +2085,15 @@ impl Bridge {
                 // Whether it may at all, it hears at once
                 drop(self.host.hub.rest(&method, &path, body.clone())?);
                 let settings = method == "GET" && path == "/users/@me/settings-proto/1";
-                let (host, whose) = (self.host.clone(), self.host.hub.now());
-                let (who, me) = (self.manifest.id.clone(), self.host.hub.me());
+                let (host, who) = (self.host.clone(), self.manifest.id.clone());
+                let (mut whose, mut me) = (host.hub.now(), host.hub.me());
                 self.answer(id, async move {
-                    let ask = || if host.hub.me() == me { host.hub.rest(&method, &path, body.clone()).map(Some) } else { Ok(None) };
+                    host.hub.signed_in_soon().await?;
+                    if me == "0" {
+                        (whose, me) = (host.hub.now(), host.hub.me());
+                    }
+                    // "0" is before READY said who it is
+                    let ask = || if me == "0" || host.hub.me() == me { host.hub.rest(&method, &path, body.clone()).map(Some) } else { Ok(None) };
                     let answer = host.pace.ask(&who, &method, &path, ask).await?;
                     if let (true, Some(text)) = (settings && answer["ok"] == json!(true), answer["text"].as_str()) {
                         host.hub.of(&whose, |state| state.asked_settings(text));

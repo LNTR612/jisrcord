@@ -202,7 +202,7 @@
     profiles.set(id, { at: Date.now(), profile: answer?.body ?? undefined });
   };
   const stores = {
-    me: () => some(jisr.state.me()),
+    me: () => some(during("me", () => jisr.state.me())),
     status: () => ownStatus,
     user: (id) => some(jisr.state.user(String(id))),
     guild,
@@ -262,7 +262,7 @@
       hearIn(60, fn, own, event);
     }));
     // After Discord had it, and without a way to change it
-    return cleanup(jisr.on(event, (d) => { afterwards(fn, copy(d), event); }));
+    return cleanup(jisr.on(event, (d) => { afterwards(fn, event === "READY_SUPPLEMENTAL" ? d : copy(d), event); }));
   };
   const beforeSend = (which, fn) => {
     const n = op(which);
