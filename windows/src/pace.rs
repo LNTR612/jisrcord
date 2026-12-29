@@ -13,8 +13,9 @@ use std::time::{Duration, Instant};
 #[derive(Clone, Copy)]
 struct Rate(u32, Duration);
 
-const CHANGES: Rate = Rate(5, Duration::from_secs(3));
-const ALL_CHANGES: Rate = Rate(10, Duration::from_secs(2));
+/// One a second, as the user chose for both systems: 60 a minute, where there was no limit once.
+const CHANGES: Rate = Rate(5, Duration::from_secs(1));
+const ALL_CHANGES: Rate = Rate(10, Duration::from_secs(1));
 const QUESTIONS: Rate = Rate(10, Duration::from_secs(1));
 const ALL_QUESTIONS: Rate = Rate(30, Duration::from_millis(500));
 /// Discord closes the connection of who changes their status more than five times in twenty seconds.
@@ -32,8 +33,12 @@ struct Inner {
     queues: HashMap<String, Instant>,
     /// What Discord said to leave alone, and until when. "" is everything.
     closed: HashMap<String, Instant>,
-    /// How often in a row Discord said so.
-    strikes: HashMap<String, u32>,
+    /// How often in a row Discord said so, whatever was asked.
+    strikes: u32,
+    /// One tries whether Discord takes more again. Until it knows, the others wait.
+    trying: bool,
+    /// After a stop, when the next of those that waited through it may go.
+    resume: Option<Instant>,
     /// The newest presence and voice state that wait for their turn, by op.
     waiting: HashMap<u8, (u64, Value)>,
     /// The number of the newest that was sent, by op.
@@ -101,15 +106,18 @@ impl Inner {
         let number = |name: &str| answer["headers"][name].as_str().and_then(|v| v.parse::<f64>().ok()).filter(|n| n.is_finite());
         if answer["status"] == json!(429) {
             // Each time in a row twice as long, as going on just when it opens is what brought it here
-            let strikes = self.strikes.entry(route.to_owned()).or_default();
-            *strikes += 1;
-            let wait = Duration::from_secs_f64((number("retry-after").unwrap_or(5.0).max(1.0) * f64::from(1_u32 << (*strikes - 1).min(6))).min(86400.0));
-            // One for the whole account, or from Discord's firewall, which names no bucket
-            let whole = answer["headers"]["x-ratelimit-global"].is_string() || answer["headers"]["x-ratelimit-scope"] == json!("global") || answer["headers"]["via"].is_null() && answer["headers"]["x-ratelimit-bucket"].is_null() && answer["headers"]["cf-ray"].is_string();
-            self.closed.insert(if whole { String::new() } else { route.to_owned() }, now + wait);
+            self.strikes += 1;
+            let wait = Duration::from_secs_f64((number("retry-after").unwrap_or(5.0).max(1.0) * f64::from(1_u32 << (self.strikes - 1).min(6))).min(86400.0));
+            // It counts the account, so everything waits, and not only what asked the same. One told to wait a little
+            // does not cut a longer wait short
+            let until = self.closed.get("").copied().map_or(now + wait, |was| was.max(now + wait));
+            self.closed.insert(String::new(), until);
             return;
         }
-        self.strikes.remove(route);
+        if self.strikes > 0 {
+            self.resume = Some(now + ALL_CHANGES.1);
+        }
+        self.strikes = 0;
         if number("x-ratelimit-remaining") == Some(0.0) {
             let wait = Duration::from_secs_f64(number("x-ratelimit-reset-after").unwrap_or(1.0).clamp(0.0, 3600.0));
             self.closed.insert(route.to_owned(), now + wait);
@@ -120,6 +128,15 @@ impl Inner {
 fn refusal(wait: Duration) -> Value {
     let secs = wait.as_secs().max(1);
     json!({ "status": 429, "ok": false, "headers": { "retry-after": secs.to_string() }, "text": json!({ "message": "Jisr holds this back: too much at once", "retry_after": secs }).to_string() })
+}
+
+/// The one that tries. However that ends, another may after it.
+struct First<'a>(&'a Pace);
+
+impl Drop for First<'_> {
+    fn drop(&mut self) {
+        self.0.inner.lock().unwrap_or_else(|e| e.into_inner()).trying = false;
+    }
 }
 
 impl Pace {
@@ -154,16 +171,37 @@ impl Pace {
             };
             tokio::time::sleep(wait).await;
             // Others may have been told to stop meanwhile
-            loop {
-                let closed = self.inner.lock().unwrap().closed(&route, Instant::now());
-                if closed.is_zero() {
-                    break;
-                }
-                if closed > LONGEST {
+            let mut held = false;
+            let _first = loop {
+                let closed = {
+                    let mut inner = self.inner.lock().unwrap();
+                    let now = Instant::now();
+                    held |= inner.strikes > 0;
+                    match inner.closed(&route, now) {
+                        // Their turns came while everything stood still, so they line up anew
+                        open if open.is_zero() && inner.strikes == 0 => match inner.resume.filter(|at| held || *at + ALL_CHANGES.1 > now) {
+                            Some(at) if at > now => at - now,
+                            Some(_) => {
+                                inner.resume = Some(now + if method == "GET" { ALL_QUESTIONS.1 } else { ALL_CHANGES.1 });
+                                break None;
+                            }
+                            None => break None,
+                        },
+                        // All who waited would go at once, and be turned away at once
+                        open if open.is_zero() && !inner.trying => {
+                            inner.trying = true;
+                            break Some(First(self));
+                        }
+                        open if open.is_zero() => Duration::from_millis(100),
+                        closed => closed,
+                    }
+                };
+                if closed > LONGEST || began.elapsed() > LONGEST * 2 {
+                    self.note(who, &format!("{method} {}", masked(path)), "held back");
                     return Ok(refusal(closed));
                 }
                 tokio::time::sleep(closed).await;
-            }
+            };
             let Some(request) = ask()? else { anyhow::bail!("the account changed while this waited") };
             let answer = request.await?;
             self.inner.lock().unwrap().heard(&route, &answer, Instant::now());
@@ -265,28 +303,32 @@ mod tests {
     fn a_few_at_once_then_one_by_one() {
         let (mut inner, now) = (Inner::default(), Instant::now());
         let mut turn = |who: &str, at: u64| inner.turn(&[(who.to_owned(), CHANGES), ("all".into(), ALL_CHANGES)], now + Duration::from_secs(at)).map(|w| w.as_secs());
-        assert_eq!((0..7).map(|_| turn("a", 0)).collect::<Vec<_>>(), [Some(0), Some(0), Some(0), Some(0), Some(0), Some(3), Some(6)]);
+        assert_eq!((0..7).map(|_| turn("a", 0)).collect::<Vec<_>>(), [Some(0), Some(0), Some(0), Some(0), Some(0), Some(1), Some(2)]);
         // Another has its own, until all of them together are too many
-        assert_eq!((0..4).map(|_| turn("b", 0)).collect::<Vec<_>>(), [Some(0), Some(0), Some(0), Some(2)]);
+        assert_eq!((0..5).map(|_| turn("b", 0)).collect::<Vec<_>>(), [Some(0), Some(0), Some(0), Some(1), Some(2)]);
         assert_eq!(turn("a", 600), Some(0), "a rest gives all of it back");
-        let waits: Vec<_> = (0..100).map_while(|_| turn("c", 700)).collect();
-        assert!((40..50).contains(&waits.len()) && *waits.last().unwrap() <= 120 && turn("c", 700).is_none(), "and nobody waits forever: {waits:?}");
+        let waits: Vec<_> = (0..400).map_while(|_| turn("c", 900)).collect();
+        assert!((120..130).contains(&waits.len()) && *waits.last().unwrap() <= 120 && turn("c", 900).is_none(), "and nobody waits forever: {}", waits.len());
     }
 
     #[test]
     fn stops_where_discord_says() {
         let (mut inner, now) = (Inner::default(), Instant::now());
         let (here, there) = (route("PATCH", "/guilds/100000000000000001/members/5"), route("PATCH", "/guilds/100000000000000002/members/5"));
-        inner.heard(&here, &json!({ "status": 429, "headers": { "retry-after": "60", "x-ratelimit-bucket": "b" } }), now);
-        assert_eq!((inner.closed(&here, now).as_secs(), inner.closed(&there, now).as_secs()), (60, 0));
-        inner.heard(&there, &json!({ "status": 429, "headers": { "retry-after": "20", "x-ratelimit-global": "true" } }), now);
-        assert_eq!((inner.closed(&there, now).as_secs(), inner.closed("GET /x ", now).as_secs()), (20, 20));
-        assert!(inner.closed(&here, now + Duration::from_secs(61)).is_zero());
+        let told = |wait: &str| json!({ "status": 429, "headers": { "retry-after": wait, "x-ratelimit-bucket": "b" } });
+        inner.heard(&here, &told("600"), now);
+        assert_eq!([&here, &there, "GET /x "].map(|route| inner.closed(route, now).as_secs()), [600; 3], "everything stops, and for all of it");
+        inner.heard(&there, &told("20"), now);
+        assert_eq!(inner.closed(&here, now).as_secs(), 600, "a shorter one does not end it");
+        assert!(inner.closed(&here, now + Duration::from_secs(601)).is_zero());
+        let now = now + Duration::from_secs(601);
         inner.heard("r", &json!({ "status": 200, "headers": { "x-ratelimit-remaining": "0", "x-ratelimit-reset-after": "2.5" } }), now + Duration::from_secs(99));
         assert_eq!(inner.closed("r", now + Duration::from_secs(99)).as_millis(), 2500);
         let again = json!({ "status": 429, "headers": { "retry-after": "5" } });
-        let mut told = |answer: &Value| { inner.closed.clear(); inner.heard("s", answer, now); inner.closed("s", now).as_secs() };
-        assert_eq!([told(&again), told(&again), told(&again), told(&json!({ "status": 204, "headers": {} })), told(&again)], [5, 10, 20, 0, 5]);
+        inner.strikes = 0;
+        let mut at = 0;
+        let mut twice = |answer: &Value| { inner.closed.clear(); at += 1; inner.heard(["s", "t"][at % 2], answer, now); inner.closed("s", now).as_secs() };
+        assert_eq!([twice(&again), twice(&again), twice(&again), twice(&json!({ "status": 204, "headers": {} })), twice(&again)], [5, 10, 20, 0, 5]);
     }
 
     #[test]

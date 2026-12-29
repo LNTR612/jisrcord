@@ -91,7 +91,7 @@ const one = async (j, id) => (await j.panel('state')).plugins.find(p => p.id ===
 for (const [name, code] of Object.entries({ eval: `eval('1+1')`, 'eval by another name': `(0, eval)('1+1')`, Function: `new Function('return 2')()`, constructor: `(() => {}).constructor('return 2')()`, 'async constructor': `typeof (async () => {}).constructor('return 2') === 'function' && 2`, 'generator constructor': `(function* () {}).constructor('yield 2')().next().value` }))
   run(`a script from outside is held until allowed: ${name}`, { extra: { asker: asker(code) } }, async j => {
     const g = await j.gateway(); await j.api('GET', '/users/@me'); assert.match(await ask(j, g, '//try'), /^held .*waits for you/);
-    const q = await asked(j); assert.equal(q.id, 'asker'); assert.match(q.title, /Let Asker run/); assert.deepEqual([q.allow, q.deny], ['Allow', 'Deny']); assert.equal((await one(j, 'asker')).running, false, 'stopped meanwhile');
+    const q = await asked(j); assert.equal(q.id, 'asker'); assert.match(q.title, /Let Asker run/); assert.deepEqual([q.allow, q.deny], ['Allow', 'Deny']); await until('stopped meanwhile', async () => !(await one(j, 'asker')).running);
     await j.panel('answer', { id: 'asker', allow: true }); assert.equal((await one(j, 'asker')).running, true); assert.equal(await ask(j, g, '//try'), 'ran 2');
     assert.deepEqual((await j.panel('state')).asks, []); assert.match(fs.readFileSync(j.at('config/jisr/config.json'), 'utf8'), /"asker":\s*\[\s*"own script"/);
     // put there anew, it is asked about again
@@ -273,14 +273,20 @@ run('Debug Dev shows plugins, errors and the sound, and only to whoever has its 
 // Discord flagged people who use Jisr, and plugins went on asking while it said to wait
 run('plugins slow down, stop when Discord says so, and what was sent is written down without ids', { extra: { flood: `// @version 1\n// @permissions gateway rest\nlet n = 0;\njisr.plugin({ events: { TYPING_START: (d) => void jisr.rest.patch("/guilds/" + d.guild_id + "/members/" + d.user_id, {}).then((r) => console.log("answer " + r.status)), CHANNEL_PINS_UPDATE: () => { for (let i = 0; i < 9; i++) jisr.send(4, { guild_id: "1", channel_id: String(i), self_mute: false, self_deaf: false }); } } });` } }, async j => {
   const g = await j.gateway(); await j.api('GET', '/users/@me'); await sleep(200); const asked = guild => j.server.requests.filter(r => r.method === 'PATCH' && r.path.includes(guild)).length, A = '200000000000000011', B = '200000000000000012', who = '100000000000000077', poke = guild => g.server.dispatch('TYPING_START', { guild_id: guild, user_id: who, channel_id: '5' });
-  j.server.routes[`PATCH /guilds/${A}/members/${who}`] = () => [429, '{"message":"You are being rate limited.","retry_after":60}', { 'content-type': 'application/json', 'retry-after': '60', 'x-ratelimit-bucket': 'b' }]; j.server.routes[`PATCH /guilds/${B}/members/${who}`] = () => [200, {}];
+  j.server.routes[`PATCH /guilds/${A}/members/${who}`] = () => [429, '{"message":"You are being rate limited.","retry_after":7}', { 'content-type': 'application/json', 'retry-after': '7', 'x-ratelimit-bucket': 'b' }]; j.server.routes[`PATCH /guilds/${B}/members/${who}`] = () => [200, {}];
   poke(A); await until('told to wait', () => asked(A) === 1); await sleep(150); for (let i = 0; i < 3; i++) poke(A); await sleep(1200); assert.equal(asked(A), 1, 'it waits, all of it');
-  poke(B); await until('elsewhere it goes on', () => asked(B) === 1); for (let i = 0; i < 6; i++) poke(B); await sleep(1500); assert.ok(asked(B) < 3, `${asked(B)} at once`);
+  poke(B); await sleep(900); assert.equal(asked(B), 0, 'everywhere, as it is one account');
+  j.server.routes[`PATCH /guilds/${A}/members/${who}`] = () => [200, {}]; await until('and goes on after', () => asked(A) > 1 && asked(B) === 1, 20000);
   // Of nine voice states a few go at once, and then the newest one. What the user does goes before it
   const ops = () => j.server.sent.filter(m => m.op === 4).map(m => m.d.channel_id); g.server.dispatch('CHANNEL_PINS_UPDATE', { channel_id: '5' }); await until('some', () => ops().length > 0); await sleep(300); assert.ok(ops().length <= 5, 'not all nine'); await until('the newest', () => ops().at(-1) === '8'); await sleep(3300); assert.ok(ops().length <= 6 && ops().at(-1) === '8', `${ops()}`);
   g.server.dispatch('CHANNEL_PINS_UPDATE', { channel_id: '5' }); await sleep(300); g.json({ op: 4, d: { guild_id: null, channel_id: null, self_mute: false, self_deaf: false } }); await sleep(3500); assert.equal(ops().at(-1), null, 'the user hung up, and stays out');
   await j.api('POST', '/invites/SeCrEt', {}); const log = await until('the log', () => { const all = fs.readFileSync(j.at('data/jisr/sent.log'), 'utf8'); return /invites/.test(all) && all; });
   assert.match(log, /flood: PATCH \/guilds\/:id\/members\/:id: 200 after/); assert.match(log, /Discord: POST \/invites\/:x: \d+/); assert.ok(!/\d{15}|SeCrEt|token/.test(log), log);
+});
+run('after a stop one tries first, and each refusal in a row makes the wait longer', { extra: { flood: `// @version 1\n// @permissions gateway rest\njisr.plugin({ events: { TYPING_START: () => { for (let i = 0; i < 5; i++) void jisr.rest.put("/channels/1/pins/" + i, {}).catch(() => {}); } } });` } }, async j => {
+  const g = await j.gateway(), at = []; await j.api('GET', '/users/@me'); let open = false; for (let i = 0; i < 5; i++) j.server.routes['PUT /channels/1/pins/' + i] = () => (at.push(Date.now()), open ? [200, {}] : [429, '{"retry_after":1}', { 'content-type': 'application/json', 'retry-after': '1', 'x-ratelimit-bucket': 'b' }]);
+  g.server.dispatch('TYPING_START', { channel_id: '5', user_id: FRIEND.id }); await until('refused', () => at.length > 0); await sleep(500); const first = at.length, all = at.at(-1); await until('one tries', () => at.length > first, 20000); await sleep(400); assert.equal(at.length, first + 1, 'only one'); assert.ok(at.at(-1) - all >= 990);
+  open = true; await until('then the others', () => at.length >= first + 3, 40000); assert.ok(at[first + 1] - at[first] >= 1900, 'longer each time'); for (let n = first + 2; n < at.length; n++) assert.ok(at[n] - at[n - 1] > 900, `one by one, not all at once: ${at.map(t => t - at[0])}`);
 });
 test.describe('gateway', { concurrency: 4 }, () => { for (const [name, body] of suite) test(name, body); });
 

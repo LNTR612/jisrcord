@@ -61,7 +61,7 @@ test.describe('updates', { concurrency: 3 }, () => {
       const env = await until('second start', () => { const e = JSON.parse(fs.readFileSync(j.at('env.json'))); return !e.JISR_UI && e; }); j.env.pid = env.pid; assert.equal(reports(j).length, 1);
     } finally { await j.stop(); }
   });
-  const falling = async (how, body) => { process.env.JISR_TEST_FALL = how; const j = await start({ installed: true, extra: { talk: '// @version 1\nconsole.error("user 123456789012345678 has secret-token");' } }).finally(() => delete process.env.JISR_TEST_FALL); try { await body(j); } finally { await j.stop(); } };
+  const falling = async (how, body) => { const j = await start({ installed: true, fall: how, extra: { talk: '// @version 1\nconsole.error("user 123456789012345678 has secret-token");' } }); try { await body(j); } finally { await j.stop(); } };
   test('an error inside Jisr is written down, and it goes on', async () => falling('panic', async j => {
     const [, text] = await until('the report', () => reports(j).find(([, t]) => /Jisr's log/.test(t))); assert.match(text, /^Jisr ran into an error of its own/); assert.match(text, /Where: src.main\.rs:\d+/); assert.match(text, /What: a test fell for :id/); assert.match(text, /talk 1 \(added by the user\)/); clean(text.replaceAll('secret-token', '')); assert.ok((await j.panel('state')).version, 'still there'); await until('told', () => /Crash Logs/.test(fs.readFileSync(j.at('toasts'), 'utf8')));
   }));
@@ -69,7 +69,7 @@ test.describe('updates', { concurrency: 3 }, () => {
     await until('it fell', () => j.child.exitCode !== null || j.child.signalCode !== null, 9000); assert.deepEqual(reports(j), []); await j.again(true).then(e => (j.env.pid = e.pid));
     const [, text] = await until('the report', () => reports(j)[0]); assert.match(text, /^Jisr ended without a word the last time/); assert.match(text, /c0000005 jisr\+[0-9a-f]+/); assert.match(text, /\[talk\] error/); clean(text.replaceAll('secret-token', '')); process.kill(JSON.parse(fs.readFileSync(j.at('data/jisr/run/panel.json'))).pid);
   }));
-  test('one that ends as it should leaves nothing', async () => { const j = await start({ installed: true }); try { process.kill(j.env.pid); await until('it ended', () => j.child.exitCode !== null, 12000); assert.deepEqual(reports(j), []); const mark = j.at(windows ? 'data/jisr/run/alive' : 'run/jisr/alive'); assert.ok(!fs.existsSync(mark) || !fs.readFileSync(mark, 'utf8')); } finally { await j.stop(); } });
+  test('one that ends as it should leaves nothing', async () => { const j = await start({ installed: true }); try { process.kill(j.env.pid); await until('it ended', () => j.child.exitCode !== null, 12000); assert.deepEqual(reports(j), []); const mark = j.at(windows ? 'data/jisr/run/alive' : 'run/jisr/alive'); assert.ok(!fs.existsSync(mark) || !fs.readFileSync(mark, 'utf8'), `ended with ${j.child.exitCode}: ${j.output().slice(-400)}`); } finally { await j.stop(); } });
   test('one crash after another turns off one thing at a time', async () => {
     const j = await start({ installed: true, pages: true, crash: true, plugins: ['user-voice-show', 'voice-buttons', 'featherlight', 'no-track'] });
     try {
