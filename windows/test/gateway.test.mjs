@@ -270,6 +270,18 @@ run('Debug Dev shows plugins, errors and the sound, and only to whoever has its 
   assert.deepEqual([d.voice[0].call, d.voice[0].microphone, d.voice[0].people[0].name, d.voice[0].people[0].packets], [true, 'mic', 'Friend', 7]); assert.ok(d.usage.jisr.memory > 1e6);
 });
 
+// Discord flagged people who use Jisr, and plugins went on asking while it said to wait
+run('plugins slow down, stop when Discord says so, and what was sent is written down without ids', { extra: { flood: `// @version 1\n// @permissions gateway rest\nlet n = 0;\njisr.plugin({ events: { TYPING_START: (d) => void jisr.rest.patch("/guilds/" + d.guild_id + "/members/" + d.user_id, {}).then((r) => console.log("answer " + r.status)), CHANNEL_PINS_UPDATE: () => { for (let i = 0; i < 9; i++) jisr.send(4, { guild_id: "1", channel_id: String(i), self_mute: false, self_deaf: false }); } } });` } }, async j => {
+  const g = await j.gateway(); await j.api('GET', '/users/@me'); await sleep(200); const asked = guild => j.server.requests.filter(r => r.method === 'PATCH' && r.path.includes(guild)).length, A = '200000000000000011', B = '200000000000000012', who = '100000000000000077', poke = guild => g.server.dispatch('TYPING_START', { guild_id: guild, user_id: who, channel_id: '5' });
+  j.server.routes[`PATCH /guilds/${A}/members/${who}`] = () => [429, '{"message":"You are being rate limited.","retry_after":60}', { 'content-type': 'application/json', 'retry-after': '60', 'x-ratelimit-bucket': 'b' }]; j.server.routes[`PATCH /guilds/${B}/members/${who}`] = () => [200, {}];
+  poke(A); await until('told to wait', () => asked(A) === 1); await sleep(150); for (let i = 0; i < 3; i++) poke(A); await sleep(1200); assert.equal(asked(A), 1, 'it waits, all of it');
+  poke(B); await until('elsewhere it goes on', () => asked(B) === 1); for (let i = 0; i < 6; i++) poke(B); await sleep(1500); assert.ok(asked(B) < 3, `${asked(B)} at once`);
+  // Of nine voice states a few go at once, and then the newest one. What the user does goes before it
+  const ops = () => j.server.sent.filter(m => m.op === 4).map(m => m.d.channel_id); g.server.dispatch('CHANNEL_PINS_UPDATE', { channel_id: '5' }); await until('some', () => ops().length > 0); await sleep(300); assert.ok(ops().length <= 5, 'not all nine'); await until('the newest', () => ops().at(-1) === '8'); await sleep(3300); assert.ok(ops().length <= 6 && ops().at(-1) === '8', `${ops()}`);
+  g.server.dispatch('CHANNEL_PINS_UPDATE', { channel_id: '5' }); await sleep(300); g.json({ op: 4, d: { guild_id: null, channel_id: null, self_mute: false, self_deaf: false } }); await sleep(3500); assert.equal(ops().at(-1), null, 'the user hung up, and stays out');
+  await j.api('POST', '/invites/SeCrEt', {}); const log = await until('the log', () => { const all = fs.readFileSync(j.at('data/jisr/sent.log'), 'utf8'); return /invites/.test(all) && all; });
+  assert.match(log, /flood: PATCH \/guilds\/:id\/members\/:id: 200 after/); assert.match(log, /Discord: POST \/invites\/:x: \d+/); assert.ok(!/\d{15}|SeCrEt|token/.test(log), log);
+});
 test.describe('gateway', { concurrency: 4 }, () => { for (const [name, body] of suite) test(name, body); });
 
 test('plugins go out as JSON and come back in on another computer', async () => {

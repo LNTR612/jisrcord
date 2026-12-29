@@ -9,6 +9,7 @@ mod listen;
 mod makers;
 mod names;
 mod os;
+mod pace;
 mod panel;
 mod phoenix;
 mod plugins;

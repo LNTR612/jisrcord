@@ -350,6 +350,8 @@ pub struct Host {
     profiles: Mutex<HashMap<u64, (String, oneshot::Sender<Value>)>>,
     /// What plugins tried that Jisr never allows, newest last.
     refusals: Mutex<VecDeque<Value>>,
+    /// How fast plugins may act for the account.
+    pub pace: crate::pace::Pace,
     /// The file of deleted messages, while a plugin has it open.
     saved: Mutex<Option<crate::saved::Saved>>,
     /// The databases of running plugins.
@@ -380,6 +382,7 @@ impl Host {
     pub fn start(paths: Paths, config: Config, hub: Hub) -> Arc<Self> {
         let (tx, rx) = mpsc::channel();
         let host = Arc::new(Self {
+            pace: crate::pace::Pace::new(paths.data.join("sent.log")),
             paths,
             config: Mutex::new(config),
             hub,
@@ -597,6 +600,7 @@ impl Host {
         if let Some(presence) = self.hub.presence().filter(|_| changed && self.hub.connected()) {
             let _ = self.hub.send(3, presence);
         }
+        self.pace.forget();
         let there = self.hub.swap(user);
         self.between.store(false, Ordering::Relaxed);
         self.sync_all().await;
@@ -678,8 +682,8 @@ impl Host {
         };
         let Some(channel) = open else { return };
         let whose = self.hub.now();
-        let Ok(request) = self.hub.rest("GET", &format!("/channels/{channel}/messages?limit=50"), Value::Null) else { return };
-        let Ok(answer) = request.await else { return };
+        let path = format!("/channels/{channel}/messages?limit=50");
+        let Ok(answer) = self.pace.ask("jisr", "GET", &path, || self.hub.rest("GET", &path, Value::Null).map(Some)).await else { return };
         if let (Some(200), Some(text)) = (answer["status"].as_u64(), answer["text"].as_str()) {
             self.hub.of(&whose, |state| state.history(&channel, text.as_bytes()));
         }
@@ -705,8 +709,8 @@ impl Host {
             if known[id]["at"].as_u64().is_some_and(|at| now.saturating_sub(at) < WEEK) {
                 continue;
             }
-            let Ok(request) = self.hub.rest("GET", &format!("/users/{id}"), Value::Null) else { break };
-            let Ok(answer) = request.await else { break };
+            let path = format!("/users/{id}");
+            let Ok(answer) = self.pace.ask("jisr", "GET", &path, || self.hub.rest("GET", &path, Value::Null).map(Some)).await else { break };
             if answer["status"] == json!(429) {
                 break;
             }
@@ -1943,16 +1947,23 @@ impl Bridge {
             }
             "send" => {
                 self.need("gateway")?;
-                let (host, op, data, sender) = (self.host.clone(), number(0) as u8, value(1), id.clone());
+                let (host, op, data, sender, id) = (self.host.clone(), number(0) as u8, value(1), id.clone(), id.clone());
                 Hub::may_send(op)?;
                 self.host.hub.connection()?;
+                let number = self.host.pace.number();
                 self.host.rt.spawn(async move {
                     let data = match host.hook_after("send", &op.to_string(), data.to_string(), Some(sender)).await {
                         Verdict::Keep => data,
                         Verdict::Drop => return,
                         Verdict::Replace(new) => serde_json::from_str(&new).unwrap_or(data),
                     };
-                    let _ = host.hub.send(op, data);
+                    let me = host.hub.me();
+                    host.pace.send(&id, number, op, data, |data| {
+                        // Not for another account that came to the front meanwhile
+                        if host.hub.me() == me {
+                            let _ = host.hub.send(op, data);
+                        }
+                    }).await;
                 });
             }
             "reply" => self.host.hub.reply(text(0), text(1))?,
@@ -2042,11 +2053,14 @@ impl Bridge {
             "rest" => {
                 self.need("rest")?;
                 let (id, method, path, body) = (value(0), text(1).to_owned(), text(2).to_owned(), value(3));
-                let request = self.host.hub.rest(&method, &path, body)?;
+                // Whether it may at all, it hears at once
+                drop(self.host.hub.rest(&method, &path, body.clone())?);
                 let settings = method == "GET" && path == "/users/@me/settings-proto/1";
                 let (host, whose) = (self.host.clone(), self.host.hub.now());
+                let (who, me) = (self.manifest.id.clone(), self.host.hub.me());
                 self.answer(id, async move {
-                    let answer = request.await?;
+                    let ask = || if host.hub.me() == me { host.hub.rest(&method, &path, body.clone()).map(Some) } else { Ok(None) };
+                    let answer = host.pace.ask(&who, &method, &path, ask).await?;
                     if let (true, Some(text)) = (settings && answer["ok"] == json!(true), answer["text"].as_str()) {
                         host.hub.of(&whose, |state| state.asked_settings(text));
                     }
