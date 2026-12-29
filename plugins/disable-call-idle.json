@@ -1,0 +1,11 @@
+{
+  "name": "DisableCallIdle",
+  "description": "ما يطلعك من المكالمة إذا جلست لحالك. يتطبق مع إعادة تشغيل Discord · Disables automatically getting kicked from a DM voice call after 3 minutes and being moved to an AFK voice channel.",
+  "authors": [
+    {
+      "name": "Nuckyz",
+      "id": "235834946571337729"
+    }
+  ],
+  "github": "https://github.com/Equicord/Equicord-2/tree/main/plugins/disableCallIdle"
+}

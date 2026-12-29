@@ -1,0 +1,31 @@
+{
+  "name": "ViewIcons",
+  "description": "كليك يمين: صورة الشخص وبنره وزينته، وأيقونة السيرفر أو القروب وبنره، بحجم كبير · View somebody's avatar, banner and decoration, and a server's or group's icon and banner, from the right-click menu",
+  "authors": [
+    {
+      "name": "LNTR612"
+    },
+    {
+      "name": "9at00"
+    }
+  ],
+  "based_on": [
+    {
+      "name": "V",
+      "id": "343383572805058560"
+    },
+    {
+      "name": "TheKodeToad",
+      "id": "706152404072267788"
+    },
+    {
+      "name": "Nuckyz",
+      "id": "235834946571337729"
+    },
+    {
+      "name": "verticalsync.",
+      "id": "1280505961546649633"
+    }
+  ],
+  "github": "https://github.com/Equicord/Equicord-2/tree/main/plugins/viewIcons"
+}

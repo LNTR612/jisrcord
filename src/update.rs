@@ -7,9 +7,16 @@ use sha2::{Digest, Sha256};
 use std::path::PathBuf;
 use std::time::Duration;
 
-/// Set by the release workflow, so a published build knows where it came from.
-const BUILT_FROM: Option<&str> = option_env!("JISR_REPO");
-const FILES: &[&str] = &["jisr", "libjisr.so", "libjisr-pages.so"];
+/// Where updates come from, and nowhere else. A build without it could never be updated again, as
+/// 0.9.3 was, so it is written here.
+const FROM: &str = "LNTR612/jisrcord";
+const FILES: &[&str] = &["jisr", "libjisr.so", "libjisr-pages.so", "libjisr-looks.so"];
+
+/// When each of Jisr's own files was put there. An update, or install.sh, changes that.
+pub fn installed_at() -> Vec<Option<std::time::SystemTime>> {
+    let dir = crate::program_file().parent();
+    FILES.iter().map(|name| dir?.join(name).metadata().ok()?.modified().ok()).collect()
+}
 
 async fn get(host: &Host, url: &str) -> Result<Vec<u8>> {
     let mut next = url.to_owned();
@@ -31,10 +38,39 @@ async fn get(host: &Host, url: &str) -> Result<Vec<u8>> {
     bail!("{url}: too many redirects")
 }
 
-pub fn repo(host: &Host) -> Option<String> {
-    let repo = host.config.lock().unwrap().repo.clone().or(BUILT_FROM.filter(|r| !r.is_empty()).map(str::to_owned))?;
-    let ok = repo.split('/').count() == 2 && repo.bytes().all(|b| b.is_ascii_alphanumeric() || b"/-_.".contains(&b));
-    ok.then_some(repo)
+/// Where GitHub's own program may be. The tests never ask with the sign-in of whoever runs them.
+fn github() -> Vec<PathBuf> {
+    if cfg!(feature = "test-upstream") {
+        return std::env::var_os("JISR_TEST_GH").map(PathBuf::from).into_iter().collect();
+    }
+    vec!["gh".into()]
+}
+
+/// A file of the latest release. GitHub answers 404 to a stranger who asks a private repository,
+/// so then the user's own GitHub program asks. It keeps its sign-in to itself.
+async fn latest(host: &Host, repo: &str, name: &str) -> Result<Vec<u8>> {
+    let url = format!("https://github.com/{repo}/releases/latest/download/{name}");
+    match get(host, &url).await {
+        Err(err) if err.to_string().ends_with("HTTP 404") => {}
+        other => return other,
+    }
+    let mut last = None;
+    for program in github() {
+        let mut command = tokio::process::Command::new(&program);
+        command.args(["release", "download", "--repo", repo, "--pattern", name, "--output", "-"]).env("GH_PROMPT_DISABLED", "1");
+        let out = match tokio::time::timeout(Duration::from_secs(300), command.stdin(std::process::Stdio::null()).kill_on_drop(true).output()).await.context("gh took too long")? {
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => continue,
+            other => other?,
+        };
+        if out.status.success() {
+            return Ok(out.stdout);
+        }
+        last = Some(String::from_utf8_lossy(&out.stderr).trim().to_owned());
+    }
+    match last {
+        Some(said) => bail!("{repo} has no release you can see. GitHub CLI said: {said}"),
+        None => bail!("{repo} has no public release. If it is private and you have access, install GitHub CLI and run `gh auth login`"),
+    }
 }
 
 /// Looks for everything, installs what is newer, and says what happened.
@@ -48,15 +84,14 @@ pub async fn run(host: &Host) -> Vec<String> {
             report.push(format!("{what}: {err:#}"));
         }
     };
-    match repo(host) {
-        Some(repo) => match release(host, &repo).await {
-            Ok(release) => {
-                note("jisr", client(host, &repo, &release).await);
-                note("plugins", bundled(host, &repo, &release).await);
-            }
-            Err(err) => note("jisr", Err(err)),
-        },
-        None => note("jisr", Ok(Some("No GitHub repository is set, so only plugins you added are updated.".into()))),
+    match release(host, FROM).await {
+        // One without Linux in it is not for here
+        Ok(release) if release["sha256"]["jisr"].is_null() && release["sha256"]["jisr.exe"].is_string() => {}
+        Ok(release) => {
+            note("jisr", client(host, FROM, &release).await);
+            note("plugins", bundled(host, FROM, &release).await);
+        }
+        Err(err) => note("jisr", Err(err)),
     }
     for (id, m) in host.installed() {
         if m.user && !m.update.is_empty() {
@@ -67,13 +102,13 @@ pub async fn run(host: &Host) -> Vec<String> {
 }
 
 async fn release(host: &Host, repo: &str) -> Result<Value> {
-    let bytes = get(host, &format!("https://github.com/{repo}/releases/latest/download/release.json")).await?;
+    let bytes = latest(host, repo, "release.json").await?;
     serde_json::from_slice(&bytes).context("release.json")
 }
 
 async fn asset(host: &Host, repo: &str, release: &Value, name: &str) -> Result<Vec<u8>> {
     let want = release["sha256"][name].as_str().with_context(|| format!("{name} is not in the release"))?;
-    let bytes = get(host, &format!("https://github.com/{repo}/releases/latest/download/{name}")).await?;
+    let bytes = latest(host, repo, name).await?;
     let got: String = Sha256::digest(&bytes).iter().map(|b| format!("{b:02x}")).collect();
     if got != want.to_ascii_lowercase() {
         bail!("{name} does not match its checksum");
@@ -88,21 +123,34 @@ pub fn installed_dir(host: &Host) -> PathBuf {
 async fn client(host: &Host, repo: &str, release: &Value) -> Result<Option<String>> {
     let version = release["version"].as_str().context("release.json has no version")?;
     let dir = installed_dir(host);
+    // The number can stay the same from one release to the next, so the time it was built counts too
+    let built = |v: &Value| v["built"].as_u64().unwrap_or(0);
+    let have = std::fs::read(dir.join("release.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).map_or(0, |v: Value| built(&v));
+    let fresh = newer(version, env!("CARGO_PKG_VERSION")) || (version == env!("CARGO_PKG_VERSION") && built(release) > have);
     // A copy run from a build folder is somebody working on it
-    if !newer(version, env!("CARGO_PKG_VERSION")) || std::env::current_exe()?.parent() != Some(dir.as_path()) {
+    if !fresh || std::env::current_exe()?.parent() != Some(dir.as_path()) {
         return Ok(None);
     }
     let mut files = Vec::new();
+    let natives = host.paths.data.join("native");
     for name in FILES {
-        files.push((name, asset(host, repo, release, name).await?));
+        files.push((dir.join(name), asset(host, repo, release, name).await?));
     }
+    // The libraries plugins run inside Phoenix
+    for name in release["sha256"].as_object().into_iter().flat_map(|all| all.keys()).filter(|n| !FILES.contains(&n.as_str())) {
+        if name.strip_suffix(".so").is_some_and(crate::plugins::valid_id) {
+            files.push((natives.join(name), asset(host, repo, release, name).await?));
+        }
+    }
+    std::fs::create_dir_all(&natives)?;
     use std::os::unix::fs::PermissionsExt;
-    for (name, bytes) in files {
-        let fresh = dir.join(format!("{name}.new"));
+    for (file, bytes) in files {
+        let fresh = file.with_extension("new");
         write_atomic(&fresh, &bytes)?;
         std::fs::set_permissions(&fresh, std::fs::Permissions::from_mode(0o755))?;
-        std::fs::rename(&fresh, dir.join(name))?;
+        std::fs::rename(&fresh, file)?;
     }
+    write_atomic(&dir.join("release.json"), release.to_string().as_bytes())?;
     let text = format!("Jisr {version} is ready and starts with the next launch.");
     host.toast("Jisr", &text);
     Ok(Some(text))
@@ -124,9 +172,11 @@ async fn bundled(host: &Host, repo: &str, release: &Value) -> Result<Option<Stri
         return Ok(None);
     }
     let pack: std::collections::BTreeMap<String, Packed> = serde_json::from_slice(&asset(host, repo, release, "plugins.json").await?)?;
-    let count = unpack(&host.paths, &pack)?;
+    unpack(&host.paths, &pack)?;
     write_atomic(&mark, want.as_bytes())?;
     host.sync_all().await;
+    // Some of them are for the other system only, and are in no list here
+    let count = host.installed().values().filter(|m| !m.user).count();
     Ok(Some(format!("Updated the bundled plugins ({count}).")))
 }
 
@@ -205,10 +255,11 @@ pub fn raw_url(url: &str) -> Result<String> {
 pub async fn install_from(host: &Host, url: &str) -> Result<()> {
     let url = raw_url(url)?;
     let name = url.split(['?', '#']).next().unwrap_or_default().rsplit('/').next().unwrap_or_default();
-    let id = name.strip_suffix(".js").context("the link has to end in .js. Vencord and Equicord .tsx plugins need tools/port.mjs first")?;
+    let id = name.strip_suffix(".js").context("the link has to end in .js. .tsx plugins have to be ported first")?;
     let code = String::from_utf8(get(host, &url).await?)?;
     let m = manifest(id, &code)?;
     let info = beside(host, &url).await;
+    host.forget(id)?;
     host.install(id, &with_update(&code, &m.update, &url), info.as_deref()).await?;
     Ok(())
 }

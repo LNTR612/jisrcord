@@ -1,4 +1,4 @@
-// @version 1.1.0
+// @version 1.2.0
 // @default on
 // @permissions gateway
 let real = null; // the voice state Phoenix last asked for
@@ -34,7 +34,6 @@ jisr.plugin({
       onPress: () => void set(!jisr.settings.on),
     },
   ],
-  commands: [{ name: "fd", description: "Fake deafen on or off", run: (a) => set(a === "on" ? true : a === "off" ? false : !jisr.settings.on) }],
   send: {
     4(s) {
       real = { ...s };

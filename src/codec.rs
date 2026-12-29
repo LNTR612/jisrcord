@@ -120,6 +120,14 @@ impl Encoder {
     }
 }
 
+pub fn base64(bytes: &[u8]) -> String {
+    base64::Engine::encode(&base64::engine::general_purpose::STANDARD, bytes)
+}
+
+pub fn unbase64(text: &str) -> Result<Vec<u8>> {
+    Ok(base64::Engine::decode(&base64::engine::general_purpose::STANDARD, text)?)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

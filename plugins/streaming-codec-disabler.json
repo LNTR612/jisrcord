@@ -1,0 +1,11 @@
+{
+  "name": "StreamingCodecDisabler",
+  "description": "تطفي ترميزات فيديو ما تبيها في البث. يتطبق مع إعادة تشغيل Discord · Disable video codecs of your choice for streaming and cameras.",
+  "authors": [
+    {
+      "name": "davidkra230",
+      "id": "652699312631054356"
+    }
+  ],
+  "github": "https://github.com/Equicord/Equicord-2/tree/main/plugins/streamingCodecDisabler"
+}

@@ -1,0 +1,21 @@
+//! Each is a file of Equicord-2, as it is there.
+#[path = "../../target/equicord2-source/crates/equicord-loader/src/utils/arguments.rs"]
+pub mod arguments;
+#[path = "../../target/equicord2-source/crates/equicord-loader/src/utils/arm64.rs"]
+pub mod arm64;
+#[path = "../../target/equicord2-source/crates/equicord-loader/src/utils/flow.rs"]
+pub mod flow;
+#[path = "../../target/equicord2-source/crates/equicord-loader/src/utils/fnv.rs"]
+pub mod fnv;
+#[path = "../../target/equicord2-source/crates/equicord-loader/src/utils/hook.rs"]
+pub mod hook;
+#[path = "../../target/equicord2-source/crates/equicord-loader/src/utils/image.rs"]
+pub mod image;
+#[path = "../../target/equicord2-source/crates/equicord-loader/src/utils/intern.rs"]
+pub mod intern;
+#[path = "../../target/equicord2-source/crates/equicord-loader/src/utils/leaked_text.rs"]
+pub mod leaked_text;
+#[path = "../../target/equicord2-source/crates/equicord-loader/src/utils/ops.rs"]
+pub mod ops;
+#[path = "../../target/equicord2-source/crates/equicord-loader/src/utils/sys.rs"]
+pub mod sys;

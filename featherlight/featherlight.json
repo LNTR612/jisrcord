@@ -1,0 +1,13 @@
+{
+  "name": "Featherlight",
+  "description": "يخفف Discord: يرسم أقل ويرجع الرام اللي ما يحتاجه · Makes Discord lighter",
+  "authors": [
+    {
+      "name": "9at00"
+    },
+    {
+      "name": "LNTR612"
+    }
+  ],
+  "github": "https://github.com/9at00/featherlight"
+}

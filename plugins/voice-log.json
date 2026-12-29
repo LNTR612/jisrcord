@@ -1,6 +1,6 @@
 {
   "name": "VoiceLog",
-  "description": "سجل اللي دخلوا وطلعوا وانتقلوا من رومك الصوتي · Who joined, left or moved from the voice channel you are in",
+  "description": "سجل لكل روم صوتي دخلته: دخول وطلوع وانتقال وساوندبورد وميوت وكاميرا وبث. زره فوق يظهر وأنت في الروم، والسجلات تنمسح لما يترست الدسكورد · A log for each voice channel you were in: joins, leaves, moves, soundboard, mutes, cameras and streams. Its button is at the top while you are in one, and the logs are gone when Discord restarts",
   "authors": [
     {
       "name": "LNTR612"

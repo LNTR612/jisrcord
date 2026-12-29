@@ -1,26 +1,58 @@
-// @version 1.0.0
+// @version 3.1.0
 // @default on
 // @permissions gateway rest
-// Unread channels, from what Discord says at sign-in and every message since
-const last = new Map(); // channel -> newest message
-const read = new Map(); // channel -> newest one read
-const newer = (a, b) => a && BigInt(a) > BigInt(b || 0);
-const note = (c) => newer(c?.last_message_id, last.get(c?.id)) && last.set(c.id, c.last_message_id);
-const unread = () => [...last].filter(([id, m]) => newer(m, read.get(id))).map(([channel_id, message_id]) => ({ channel_id, message_id, read_state_type: 0 }));
 let busy = false;
+let missed = []; // what Discord refused last time, though it is off the screen
+// For what Discord's own button left, or when it can't be pressed. Discord takes a hundred at a time
+async function send(all) {
+  const failed = [];
+  for (let i = 0; i < all.length; i += 100) {
+    const some = all.slice(i, i + 100);
+    let res = await jisr.rest.post("/read-states/ack-bulk", { read_states: some });
+    for (let tries = 0; res.status === 429 && tries < 5; tries++) {
+      await jisr.sleep(Math.min(Number(res.headers["retry-after"]) || 5, 60) * 1000);
+      res = await jisr.rest.post("/read-states/ack-bulk", { read_states: some });
+    }
+    if (!res.ok) {
+      console.warn(`Discord answered ${res.status} for ${some.length} channels`);
+      failed.push(...some);
+    }
+  }
+  return failed;
+}
 async function readAll() {
   if (busy) return;
   busy = true;
   try {
-    const all = unread();
-    // Discord takes a hundred at a time
-    for (let i = 0; i < all.length; i += 100) {
-      const res = await jisr.rest.post("/read-states/ack-bulk", { read_states: all.slice(i, i + 100) });
-      if (!res.ok) throw new Error(`Discord answered ${res.status}`);
-      for (const r of all.slice(i, i + 100)) read.set(r.channel_id, r.message_id);
-      if (i + 100 < all.length) await jisr.sleep(1000);
+    // What is unread now. A message that comes while this runs is a new one, and stays
+    const unread = jisr.state.unreadServers(), servers = Object.keys(unread);
+    if (!servers.length && !missed.length) return jisr.toast("ما فيه سيرفر غير مقروء");
+    const now = new Set(Object.values(unread).flat().map((c) => `${c.channel_id} ${c.message_id}`));
+    const left = () => Object.values(jisr.state.unreadServers()).flat().filter((c) => now.has(`${c.channel_id} ${c.message_id}`));
+    try {
+      // The same as right click > Mark As Read on every server
+      jisr.markRead(servers);
+      for (let last = now.size, still = 0; still < 4; ) {
+        await jisr.sleep(500);
+        const more = left().length;
+        if (!more) break;
+        still = more < last ? 0 : still + 1;
+        last = more;
+      }
+    } catch (err) {
+      console.warn(`Discord's own button can't be pressed: ${err.message}`);
     }
-    jisr.toast(all.length ? "كل شي صار مقروء" : "ما فيه شي غير مقروء");
+    const rest = left();
+    const byButton = now.size - rest.length;
+    // Off the screen at once, all of them, as the original does. Then Discord hears it
+    for (const [i, { channel_id, message_id }] of rest.entries()) {
+      if (i % 200 === 199) await jisr.sleep(1); // a plugin gets a second at a time
+      jisr.emit("MESSAGE_ACK", { channel_id, message_id, version: 0, mention_count: 0 });
+    }
+    missed = await send(rest.concat(missed));
+    const failed = missed.length;
+    console.log(`Read ${servers.length} servers: ${byButton} channels by Discord's button, ${rest.length} by Jisr, ${failed} failed`);
+    jisr.toast(failed ? `بقي ${failed} روم ما انقرت، جرب بعد شوي` : `انقرت كل السيرفرات (${servers.length})`);
   } catch (err) {
     jisr.toast(`ما ضبط: ${err.message}`);
   } finally {
@@ -28,20 +60,6 @@ async function readAll() {
   }
 }
 jisr.plugin({
-  buttons: [{ id: "read", place: "servers", icon: "DoubleCheckmark", label: () => (busy ? "Reading..." : "Read All"), onPress: readAll }],
-  commands: [{ name: "readall", description: "Mark everything as read", run: readAll }],
-  events: {
-    READY(d) {
-      for (const g of d.guilds ?? []) for (const c of [...(g.channels ?? []), ...(g.threads ?? [])]) note(c);
-      for (const c of d.private_channels ?? []) note(c);
-      for (const r of d.read_state?.entries ?? []) if (!r.read_state_type) read.set(r.id, r.last_message_id);
-    },
-    GUILD_CREATE: (g) => void (g.channels ?? []).forEach(note),
-    MESSAGE_CREATE(m) {
-      if (m.flags & 64) return;
-      last.set(m.channel_id, m.id);
-      if (m.author?.id === jisr.state.me()?.id) read.set(m.channel_id, m.id);
-    },
-    MESSAGE_ACK: (a) => void read.set(a.channel_id, a.message_id),
-  },
+  settings: { compact: { type: "boolean", name: "Compact", description: "زر نص صغير بدل الأيقونة · Show a small text button instead of a server list icon", default: false } },
+  buttons: [{ id: "read", place: "servers", icon: () => (jisr.settings.compact ? null : "DoubleCheckmark"), label: () => (busy ? "Reading..." : "Read All"), onPress: readAll }],
 });

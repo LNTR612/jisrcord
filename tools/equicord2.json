@@ -1,0 +1,482 @@
+{
+ "autoDndWhilePlaying": {
+  "id": "auto-dnd-while-playing",
+  "ar": "يحولك عدم إزعاج وأنت تلعب"
+ },
+ "baseDecoder": {
+  "id": "decode-base64",
+  "ar": "يفك تشفير base64 من آخر رسالة"
+ },
+ "betterGifAltText": {
+  "ar": "وصف أوضح للصور المتحركة"
+ },
+ "betterInvites": {
+  "id": "better-invites",
+  "ar": "معلومات الدعوة قبل ما تدخل: مين سواها ومتى تنتهي"
+ },
+ "betterPlusReacts": {
+  "ar": "++:إيموجي: يحط الريأكشن على الرسالة اللي قبل"
+ },
+ "betterTimeMention": {
+  "id": "better-time-mention",
+  "ar": "اكتب @time 2h ويصير وقت بعد ساعتين"
+ },
+ "biggerStreamPreview": {
+  "ar": "تكبر صورة بث الشخص بكليك يمين عليه"
+ },
+ "blockKeywords": {
+  "id": "block-keywords",
+  "ar": "يخفي أي رسالة فيها كلمات تختارها",
+  "before": "{ const s = jisr.settings; if (s.words && !s.blockedWords) { s.blockedWords = String(s.words).split(/\\n/).filter((w) => w && !w.startsWith(\"/\")).join(\", \"); } }"
+ },
+ "blurNsfw": {
+  "ar": "يغطي صور رومات NSFW لين تضغطها"
+ },
+ "bypassStatus": {
+  "id": "bypass-status",
+  "ar": "ناس يوصلك إشعارهم حتى وأنت عدم إزعاج"
+ },
+ "cleanChannelName": {
+  "ar": "يشيل الزخرفة من أسماء الرومات"
+ },
+ "clientSideBlock": {
+  "id": "client-side-block",
+  "ar": "يخفي رسايل ناس تختارهم بدون ما تبلكهم"
+ },
+ "contentWarning": {
+  "id": "content-warning",
+  "ar": "يغطي الرسايل اللي فيها كلمات تختارها"
+ },
+ "copyFileContents": {
+  "ar": "تنسخ محتوى ملف نصي من رسالة"
+ },
+ "copyUserMention": {
+  "id": "copy-user-mention",
+  "ar": "كليك يمين على شخص وينسخ منشنه"
+ },
+ "copyUserURLs": {
+  "id": "copy-user-urls",
+  "ar": "كليك يمين على شخص وينسخ رابط حسابه"
+ },
+ "customCommands": {
+  "id": "custom-commands",
+  "ar": "أوامر من عندك ترسل نص جاهز"
+ },
+ "customRPC": {
+  "id": "custom-rpc",
+  "ar": "نشاط من عندك تحت اسمك",
+  "before": "{ const s = jisr.settings, name = s.name; if (name && !s.profiles) { s.profiles = [{ id: \"default\", label: name, appName: name, details: s.details || undefined, state: s.state || undefined, type: Number(s.type) || 0, streamLink: s.url || undefined, timestampMode: s.elapsed === false ? 0 : 1 }]; } }"
+ },
+ "dearrow": {
+  "id": "dearrow",
+  "ar": "يبدل عناوين يوتيوب المبالغ فيها بعناوين واقعية من DeArrow"
+ },
+ "disableCameras": {
+  "ar": "يخفي كاميرات الناس في المكالمة"
+ },
+ "downloadAllAttachments": {
+  "id": "download-all-attachments",
+  "ar": "يفتح كل مرفقات الرسالة للتحميل"
+ },
+ "duplicateCategory": {
+  "id": "duplicate-category",
+  "ar": "ينسخ فئة بقنواتها وصلاحياتها، إذا عندك الصلاحية"
+ },
+ "editUsers": {
+  "id": "edit-users",
+  "ar": "تسمي الناس بأسماء من عندك في الرسايل الجديدة"
+ },
+ "exportMessages": {
+  "ar": "تحفظ رسالة في ملف بكليك يمين"
+ },
+ "fakeNitro": {
+  "ar": "يرسل الإيموجي والستيكر كرابط صورة"
+ },
+ "fastDeleteChannels": {
+  "ar": "تحذف روم بكليك يمين، مع تأكيد"
+ },
+ "findReply": {
+  "id": "find-reply",
+  "ar": "ينقلك لأول رد على الرسالة"
+ },
+ "fixFileExtensions": {
+  "ar": "يعدل امتداد الملف عشان يشتغل في Discord"
+ },
+ "fixImagesQuality": {
+  "ar": "الصور بجودتها الأصلية"
+ },
+ "followVoiceUser": {
+  "id": "follow-voice-user",
+  "ar": "يلحق شخص تختاره من روم لروم"
+ },
+ "friendshipRanks": {
+  "id": "friendship-ranks",
+  "ar": "من متى وأنتم أصدقاء ورتبة صداقتكم"
+ },
+ "gameActivityToggle": {
+  "id": "game-activity-toggle",
+  "ar": "زر يخفي نشاطك عن الناس",
+  "change": [
+   [
+    "      let { body } = await RestAPI.get(\"/users/@me/connections\");\n",
+    "      // The answer holds tokens of the user's other accounts, so Jisr gives it to no plugin\n      let body = [];\n"
+   ]
+  ]
+ },
+ "ghosted": {
+  "id": "ghosted",
+  "ar": "مين أرسل لك وما رديت عليه"
+ },
+ "githubRepos": {
+  "id": "github-repos",
+  "ar": "مشاريع الشخص في GitHub من حسابه المربوط"
+ },
+ "globalBadges": {
+  "ar": "شارات مودات Discord الثانية في البروفايل"
+ },
+ "greetStickerPicker": {
+  "id": "greet-sticker-picker",
+  "ar": "ترحّب بأي ستكر ترحيب على أي رسالة"
+ },
+ "guildPickerDumper": {
+  "id": "guild-picker-dumper",
+  "ar": "ينسخ روابط إيموجيات وستكرات السيرفر"
+ },
+ "hideAttachments": {
+  "ar": "تخفي صور أو ملفات رسالة بكليك يمين"
+ },
+ "hideMessages": {
+  "id": "hide-messages",
+  "ar": "يخفي رسالة من عندك بس"
+ },
+ "hideServers": {
+  "id": "hide-servers",
+  "ar": "تخفي سيرفر من قائمتك بدون ما تطلع منه"
+ },
+ "husk": {
+  "ar": "ريأكشن husk بكليك يمين على رسالة"
+ },
+ "ignoreActivities": {
+  "id": "ignore-activities",
+  "ar": "يخفي ألعاب أو برامج معينة من نشاطك"
+ },
+ "ignoreCalls": {
+  "id": "ignore-calls",
+  "ar": "المكالمات ما ترن عندك، من الكل أو من ناس تختارهم"
+ },
+ "iLoveSpam": {
+  "ar": "ما يخفي رسايل اللي Discord يشك إنهم سبام"
+ },
+ "imageLink": {
+  "ar": "رابط الصورة يبقى ظاهر فوقها"
+ },
+ "inRole": {
+  "ar": "مين معه الرتبة هذي"
+ },
+ "invisibleChat": {
+  "ar": "ترسل رسالة مشفرة داخل كلام عادي، ويفكها اللي معه كلمة السر"
+ },
+ "inviteDefaults": {
+  "ar": "مدة وعدد استخدامات دعواتك تلقائي"
+ },
+ "iRememberYou": {
+  "id": "i-remember-you",
+  "ar": "يحفظ عندك كل من كلمك أو منشنك"
+ },
+ "jumpTo": {
+  "id": "jump-to",
+  "ar": "كليك يمين على قناة وينقلك لأول رسالة فيها"
+ },
+ "jumpToTop": {
+  "id": "jump-to-top",
+  "ar": "رابط لأول رسالة في الشات"
+ },
+ "keywordNotify": {
+  "id": "keyword-notify",
+  "ar": "إشعار إذا أحد كتب كلمة تهمك"
+ },
+ "lastActive": {
+  "id": "last-active",
+  "ar": "آخر مرة شفت الشخص يكتب أو يدخل صوت"
+ },
+ "messageBurst": {
+  "id": "message-burst",
+  "ar": "يدمج رسايلك المتتالية السريعة في رسالة وحدة"
+ },
+ "messageLatency": {
+  "id": "message-latency",
+  "ar": "يعلّم على الرسايل اللي تأخرت لين انرسلت"
+ },
+ "messageLinkEmbeds": {
+  "id": "message-link-embeds",
+  "ar": "يطلع الرسالة اللي رابطها في الشات"
+ },
+ "messageTranslate": {
+  "id": "message-translate",
+  "ar": "يترجم الرسايل الجديدة لحاله في رومات تختارها"
+ },
+ "moreUserTags": {
+  "ar": "شارات جنب الأسماء مثل Owner وAdmin وWebhook"
+ },
+ "moyai": {
+  "ar": "صوت 🗿 لما أحد يرسله"
+ },
+ "musicRichPresence": {
+  "id": "music-rich-presence",
+  "ar": "يطلع اللي تسمعه من ListenBrainz في نشاطك"
+ },
+ "mutualGroupDMs": {
+  "id": "mutual-group-dms",
+  "ar": "القروبات الخاصة اللي تجمعك مع الشخص"
+ },
+ "newGuildSettings": {
+  "id": "new-guild-settings",
+  "ar": "يضبط أي سيرفر جديد تدخله: كتم ومنشنات"
+ },
+ "noBlockedMessages": {
+  "id": "no-blocked-messages",
+  "ar": "يخفي رسايل وكتابة اللي حاظرهم بالكامل"
+ },
+ "noMaskedUrlPaste": {
+  "ar": "الرابط ينرسل كما هو"
+ },
+ "noPushToTalk": {
+  "ar": "يلغي إجبار زر التحدث في واجهتك"
+ },
+ "noReplyMention": {
+  "id": "no-reply-mention",
+  "ar": "الرد ما يمنشن صاحب الرسالة"
+ },
+ "noServerEmojis": {
+  "ar": "يخفي إيموجي السيرفرات"
+ },
+ "onePingPerDM": {
+  "id": "one-ping-per-dm",
+  "ar": "إشعار واحد لكل خاص لين تقراه"
+ },
+ "overrideForumDefaults": {
+  "ar": "شكل وترتيب المنتديات حسب اختيارك"
+ },
+ "pauseInvitesForever": {
+  "id": "pause-invites-forever",
+  "ar": "يوقف دعوات سيرفرك لين ترجعها، إذا عندك الصلاحية"
+ },
+ "pendingFriendRequest": {
+  "id": "cancel-friend-request",
+  "ar": "يلغي طلب الصداقة اللي أرسلته"
+ },
+ "permissionsViewer": {
+  "id": "permissions-viewer",
+  "ar": "رتب الشخص وصلاحياته في السيرفر"
+ },
+ "pingNotifications": {
+  "ar": "إشعار لما أحد يمنشنك أو يرسل لك خاص"
+ },
+ "pinIcon": {
+  "ar": "علامة دبوس جنب الرسايل المثبتة"
+ },
+ "platformIndicators": {
+  "id": "platform-indicators",
+  "ar": "من أي جهاز داخل الشخص"
+ },
+ "quickMention": {
+  "ar": "منشن لصاحب الرسالة بكليك يمين"
+ },
+ "randomVoice": {
+  "id": "random-voice",
+  "ar": "زر ينقلك لروم صوتي عشوائي فيه ناس",
+  "change": [
+   [
+    "!PermissionStore.can(PermissionsBits.CONNECT, ch) || currentChannelId",
+    "currentChannelId"
+   ],
+   [
+    "users.length > 0 && matchesChannelFilters(ch, users)",
+    "users.length > 0 && matchesChannelFilters(ch, users) && PermissionStore.can(PermissionsBits.CONNECT, ch)"
+   ]
+  ]
+ },
+ "relationshipNotifier": {
+  "id": "relationship-notifier",
+  "ar": "ينبهك إذا أحد حذفك أو انطردت من سيرفر، حتى لو كنت مسكّر",
+  "change": [
+   [
+    "      checking = !0;\n      try {\n        let [user, guilds,",
+    "      checking = !0, clearTimeout(initialCheck);\n      try {\n        let [user, guilds,"
+   ],
+   [
+    "        log.warn(`could not load your servers, groups and friends: ${e instanceof Error ? e.message : e}`);",
+    "        if (active && /not signed in yet/.test(e?.message)) initialCheck = setTimeout(syncAndRunChecks, 2e3);\n        else log.warn(`could not load your servers, groups and friends: ${e instanceof Error ? e.message : e}`);"
+   ]
+  ]
+ },
+ "repeatMessages": {
+  "id": "repeat-messages",
+  "ar": "يعيد آخر رسالة في الشات"
+ },
+ "replyPingControl": {
+  "id": "reply-ping-control",
+  "ar": "الردود عليك ما تنبهك، إلا من ناس تختارهم"
+ },
+ "reverseImageSearch": {
+  "id": "reverse-image-search",
+  "ar": "يبحث عن مصدر الصورة"
+ },
+ "rpcEditor": {
+  "id": "rpc-editor",
+  "ar": "يغير اسم أو كلام أي نشاط قبل ما يشوفه الناس"
+ },
+ "scheduledMessages": {
+  "id": "scheduled-messages",
+  "ar": "يرسل رسالتك بعد مدة أو في وقت تحدده"
+ },
+ "sedEnhanced": {
+  "id": "sed-enhanced",
+  "ar": "اكتب s/غلط/صح/ ويعدّل آخر رسالة لك"
+ },
+ "sendTimestamps": {
+  "id": "send-timestamps",
+  "ar": "اكتب `18:30` بين علامتين ` ويصير وقت يطلع لكل واحد بتوقيته"
+ },
+ "serverInfo": {
+  "id": "server-info",
+  "ar": "معلومات السيرفر في صفحة"
+ },
+ "serverListIndicators": {
+  "id": "server-list-indicators",
+  "ar": "كم صديق متصل وكم سيرفر عندك فوق السيرفرات"
+ },
+ "showConnections": {
+  "id": "show-connections",
+  "ar": "حسابات الشخص المربوطة وسيرفراتكم المشتركة في صفحة"
+ },
+ "showHiddenChannels": {
+  "ar": "يبين الرومات المخفية عنك ومين فيها، بدون محتواها"
+ },
+ "showMessageEmbeds": {
+  "ar": "يطلع أو يخفي بطاقة الرابط بكليك يمين"
+ },
+ "showMeYourName": {
+  "id": "show-me-your-name",
+  "ar": "يطلع اليوزر جنب الاسم في الرسايل الجديدة"
+ },
+ "showResourceChannels": {
+  "ar": "يبين رومات موارد السيرفر"
+ },
+ "showRolesInChat": {
+  "ar": "أعلى رول للشخص جنب اسمه في الشات"
+ },
+ "showSongName": {
+  "id": "show-song-name",
+  "ar": "يطلع اسم الأغنية بدل كلمة Spotify"
+ },
+ "showTimeoutDuration": {
+  "id": "show-timeout-duration",
+  "ar": "كم باقي على تايم أوت الشخص، بكليك يمين عليه"
+ },
+ "silenceUsers": {
+  "id": "silence-users",
+  "ar": "ما يجيك إشعار من ناس تختارهم"
+ },
+ "silentMessageToggle": {
+  "id": "silent-message-toggle",
+  "ar": "زر يخلي رسايلك تنرسل بدون إشعار"
+ },
+ "silentTyping": {
+  "id": "silent-typing",
+  "ar": "ما يبين للناس إنك تكتب"
+ },
+ "songLink": {
+  "ar": "روابط الأغنية في باقي التطبيقات تحت الرسالة"
+ },
+ "spotifyShareCommands": {
+  "id": "spotify-share-commands",
+  "ar": "يرسل الأغنية اللي تسمعها الآن"
+ },
+ "statusPresets": {
+  "id": "status-presets",
+  "ar": "حالات محفوظة تبدلها بأمر"
+ },
+ "statusWhileActive": {
+  "id": "status-while-active",
+  "ar": "يغير حالتك وأنت في روم صوتي"
+ },
+ "stickerBlocker": {
+  "id": "sticker-blocker",
+  "ar": "يخفي الستكرات، كلها أو اللي تختارها"
+ },
+ "stopAutoUnread": {
+  "ar": "يمنع Discord يغير إشعارات الروم من نفسه"
+ },
+ "streaks": {
+  "id": "streaks",
+  "ar": "كم يوم ورا بعض وأنتم تتراسلون"
+ },
+ "talkInReverse": {
+  "id": "talk-in-reverse",
+  "ar": "يقلب كلامك"
+ },
+ "textReplace": {
+  "id": "text-replace",
+  "ar": "يبدل كلامك قبل ما ينرسل، بقواعد تكتبها أنت"
+ },
+ "timezones": {
+  "id": "timezones",
+  "ar": "تحفظ توقيت كل شخص وتشوف الساعة عنده"
+ },
+ "toastNotifications": {
+  "id": "toast-notifications",
+  "ar": "إشعار داخل Discord للخاص والمنشن"
+ },
+ "toneIndicators": {
+  "id": "tone-indicators",
+  "ar": "يشرح رموز النبرة مثل /srs و /j"
+ },
+ "translate": {
+  "ar": "يترجم الرسايل تحتها، وزر جنب مربع الكتابة"
+ },
+ "unitConverter": {
+  "id": "unit-converter",
+  "ar": "يحول الوحدات في آخر رسالة: كيلو وميل، حرارة، وزن"
+ },
+ "universalMention": {
+  "ar": "تكتب @اسم وتصير منشن"
+ },
+ "unsuppressEmbeds": {
+  "id": "unsuppress-embeds",
+  "ar": "يخفي أو يرجع معاينة الروابط في الرسالة"
+ },
+ "validReply": {
+  "ar": "يحمل الرسالة المردود عليها إذا ما تحملت"
+ },
+ "validUser": {
+  "ar": "يعرف الشخص في منشن مجهول"
+ },
+ "vcNarrator": {
+  "ar": "ينطق مين دخل ومين طلع من رومك"
+ },
+ "viewRaw": {
+  "id": "view-raw",
+  "ar": "يطلع آخر رسالة بشكلها الخام"
+ },
+ "voiceDownload": {
+  "id": "voice-download",
+  "ar": "يحمل الرسالة الصوتية"
+ },
+ "voiceJoinMessages": {
+  "id": "voice-join-messages",
+  "ar": "يقول لك إذا دخل صديق روم صوتي"
+ },
+ "voiceRejoin": {
+  "id": "voice-rejoin",
+  "ar": "يرجعك للروم الصوتي إذا سكر Discord وفتح"
+ },
+ "voiceStats": {
+  "id": "voice-stats",
+  "ar": "كم جلست مع كل شخص في الصوت"
+ },
+ "waitForSlot": {
+  "id": "wait-for-slot",
+  "ar": "ينتظر مكان في روم ممتلئ ويدخلك أول ما يفضى"
+ }
+}

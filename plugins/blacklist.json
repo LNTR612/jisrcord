@@ -1,0 +1,9 @@
+{
+  "name": "Blacklist",
+  "description": "تمنع شخص من روم صوتي: كل ما دخله ينطرد منه، وتفضى القائمة مع كل تشغيل لـDiscord. يحتاج صلاحية Move Members · Keeps people you pick out of a voice channel, until Discord starts again",
+  "authors": [
+    {
+      "name": "LNTR612"
+    }
+  ]
+}

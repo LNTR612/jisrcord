@@ -1,6 +1,6 @@
 {
   "name": "MarkdownTables",
-  "description": "يرتب جداول markdown في الرسايل · Lines up markdown tables in messages",
+  "description": "يرتب جداول markdown في الرسايل · Render GitHub-style markdown tables in Discord messages.",
   "authors": [
     {
       "name": "LNTR612"

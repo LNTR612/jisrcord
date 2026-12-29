@@ -1,0 +1,11 @@
+{
+  "name": "UnlimitedAccounts",
+  "description": "تضيف حسابات أكثر من الحد. يتطبق مع إعادة تشغيل Discord · Increases the amount of accounts you can add.",
+  "authors": [
+    {
+      "name": "thororen",
+      "id": "848339671629299742"
+    }
+  ],
+  "github": "https://github.com/Equicord/Equicord-2/tree/main/plugins/unlimitedAccounts"
+}

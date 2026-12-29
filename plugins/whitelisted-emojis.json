@@ -1,0 +1,19 @@
+{
+  "name": "WhitelistedEmojis",
+  "description": "يخفي كل الإيموجي المخصص إلا اللي تختاره · Hides custom emoji in messages except the ones you list",
+  "authors": [
+    {
+      "name": "LNTR612"
+    },
+    {
+      "name": "9at00"
+    }
+  ],
+  "based_on": [
+    {
+      "name": "creations",
+      "id": "209830981060788225"
+    }
+  ],
+  "github": "https://github.com/Equicord/Equicord/tree/main/src/equicordplugins/whitelistedEmojis"
+}

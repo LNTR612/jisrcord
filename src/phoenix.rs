@@ -12,6 +12,24 @@ pub fn binary(paths: &Paths) -> PathBuf {
     paths.data.join("phoenix/current/bin/discord-phoenix")
 }
 
+/// The account in front of Discord's switcher, which it writes down once there is more than one.
+pub fn front_account() -> Option<String> {
+    static KNOWN: std::sync::Mutex<Option<(std::time::SystemTime, Option<String>)>> = std::sync::Mutex::new(None);
+    let named = |var: &str| std::env::var_os(var).filter(|dir| !dir.is_empty()).map(PathBuf::from);
+    let data = || named("XDG_DATA_HOME").or_else(|| Some(PathBuf::from(std::env::var_os("HOME")?).join(".local/share")));
+    let file = named("LIBDISCORD_DATA_DIR").or_else(|| Some(data()?.join("discord-phoenix")))?.join("device_prefs.json");
+    let written = std::fs::metadata(&file).ok()?.modified().ok()?;
+    let mut known = KNOWN.lock().unwrap();
+    if let Some((_, account)) = known.as_ref().filter(|(at, _)| *at == written) {
+        return account.clone();
+    }
+    // Nothing else in it is kept. While it is being written, what was there before still holds
+    let Ok(all) = serde_json::from_slice::<Value>(&std::fs::read(&file).ok()?) else { return known.as_ref().and_then(|(_, account)| account.clone()) };
+    let account = all["desktop.main_account"].as_str().filter(|id| !id.is_empty() && id.bytes().all(|b| b.is_ascii_digit())).map(str::to_owned);
+    *known = Some((written, account.clone()));
+    account
+}
+
 pub async fn install(paths: &Paths, http: &reqwest::Client) -> Result<()> {
     let latest: Value = serde_json::from_slice(&http.get(LATEST).header("user-agent", "jisr").send().await?.error_for_status()?.bytes().await?)?;
     let full = &latest["full"];

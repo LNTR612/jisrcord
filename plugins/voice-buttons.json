@@ -1,0 +1,23 @@
+{
+  "name": "VoiceButtons",
+  "description": "أزرار الخاص والميوت والدفن على كل شخص معك في الروم الصوتي، نفس بلوقن Equicord بإعداداته. الميوت والدفن عندك أنت بس، وللسيرفر كله من الإعدادات · Quickly DM, mute, or deafen any user right from the voice-call panel. Only for you, or for the whole server by a setting",
+  "authors": [
+    {
+      "name": "LNTR612"
+    },
+    {
+      "name": "9at00"
+    }
+  ],
+  "based_on": [
+    {
+      "name": "nicola02nb",
+      "id": "257900031351193600"
+    },
+    {
+      "name": "omaw",
+      "id": "1155026301791514655"
+    }
+  ],
+  "github": "https://github.com/Equicord/Equicord/tree/main/src/equicordplugins/voiceButtons"
+}

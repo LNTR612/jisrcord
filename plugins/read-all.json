@@ -1,6 +1,6 @@
 {
   "name": "ReadAll",
-  "description": "زر فوق السيرفرات يخلي كل شي مقروء · A button above your servers that marks everything as read",
+  "description": "زر فوق السيرفرات يضغط «Mark As Read» حق Discord على كل السيرفرات · A button above your servers that presses Discord's own Mark As Read on every server",
   "authors": [
     {
       "name": "LNTR612"

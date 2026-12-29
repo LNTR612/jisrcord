@@ -1,6 +1,6 @@
 {
   "name": "UserVoiceShow",
-  "description": "وين الشخص في الصوت، ومين معه · Where someone is in voice, and with whom",
+  "description": "علامة على كل شخص في روم صوتي، ومن بروفايله تشوف مين معه أو تروح لمكانه أو تدخل عنده · Shows an indicator when a user is in a Voice Channel, and goes there from their profile",
   "authors": [
     {
       "name": "LNTR612"
@@ -23,5 +23,5 @@
       "id": "1155026301791514655"
     }
   ],
-  "github": "https://github.com/Equicord/Equicord/tree/main/src/plugins/userVoiceShow"
+  "github": "https://github.com/Equicord/Equicord-2/tree/main/plugins/userVoiceShow"
 }

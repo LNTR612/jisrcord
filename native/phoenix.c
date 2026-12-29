@@ -1,5 +1,5 @@
 /*
- * Loaded into Discord Phoenix with LD_PRELOAD. It does two things.
+ * Loaded into Discord Phoenix with LD_PRELOAD. It does three things.
  *
  * 1. Makes the microphone record and send in stereo. It finds the places in the voice
  *    engine by their code, never by address, and changes them in memory only. If any of
@@ -7,6 +7,8 @@
  *    always did.
  * 2. Keeps Jisr's proxy and certificate inside Phoenix. Without this, a web browser that
  *    Phoenix opens would inherit them, and lose its connection when Discord closes.
+ *
+ * 3. Puts another language into the interface: see language.c.
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
@@ -27,6 +29,8 @@
 #define ENGINE "libdiscord_media_core.so"
 
 struct text { const uint8_t *at; size_t len; };
+
+const char *jisr_language(const char *file); /* language.c */
 
 static int find_text(struct dl_phdr_info *info, size_t size, void *out)
 {
@@ -97,6 +101,48 @@ static uint8_t *build(uint8_t *room, uint8_t *function, size_t moved, const uint
     return put_jump(room + extra_len + moved, function + moved);
 }
 
+static int bitrate; /* bits per second, or 0 to leave it to Discord */
+
+/* Every bitrate Discord asks its encoders for becomes ours, at a constant rate. Without it the
+   microphone is stereo all the same, so this comes after and says so by itself */
+static const char *constant(struct text text)
+{
+    uint8_t *set[1], *vbr[1];
+    /* OPUS_SET_BITRATE (out, encoder, auto or most or this, bitrate). What it does with the number starts at +25 */
+    if (find(text, "53 48 89 FB 85 D2 74 0C 83 FA 01 75 0C B9 FF FF FF FF EB 05 B9 18 FC FF FF 48 8B 7E 28 BE A2 0F 00 00 89 CA 31 C0 FF 15", set, 1) != 1)
+        return "its bitrate was not found";
+    /* OPUS_SET_VBR (out, encoder, on) */
+    if (find(text, "53 48 89 FB 48 8B 7E 28 BE A6 0F 00 00 31 C0 FF 15", vbr, 1) != 1)
+        return "its variable bitrate was not found";
+    int32_t far;
+    memcpy(&far, set[0] + 40, 4);
+    const void *control = *(void **)(set[0] + 44 + far); /* opus_encoder_ctl */
+    uint8_t *room = mmap(0, 4096, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    if (!control || room == MAP_FAILED) return "the system refused new code";
+    static const uint8_t before[] = {0x53, 0x48, 0x89, 0xfb,             /* push rbx; mov rbx, rdi: as it began */
+                                     0x56, 0x48, 0x83, 0xec, 0x08,       /* push rsi; sub rsp, 8 */
+                                     0x48, 0x8b, 0x7e, 0x28,             /* mov rdi, [rsi+0x28] */
+                                     0xbe, 0xa6, 0x0f, 0, 0,             /* mov esi, OPUS_SET_VBR */
+                                     0x31, 0xd2, 0x31, 0xc0, 0x49, 0xbb}; /* xor edx, edx; xor eax, eax; mov r11, ... */
+    static const uint8_t after[] = {0x41, 0xff, 0xd3, 0x48, 0x83, 0xc4, 0x08, 0x5e, 0xb9}; /* call r11; add rsp, 8; pop rsi; mov ecx, ... */
+    static const uint8_t off[] = {0x31, 0xd2}; /* xor edx, edx */
+    uint8_t *at = room;
+    at = (uint8_t *)memcpy(at, before, sizeof before) + sizeof before;
+    at = (uint8_t *)memcpy(at, &control, 8) + 8;
+    at = (uint8_t *)memcpy(at, after, sizeof after) + sizeof after;
+    at = (uint8_t *)memcpy(at, &bitrate, 4) + 4;
+    at = put_jump(at, set[0] + 25);
+    uint8_t *second = at + (15 & -(uintptr_t)at);
+    build(second, vbr[0], 15, off, sizeof off);
+    if (mprotect(room, 4096, PROT_READ | PROT_EXEC)) return "the system refused new code";
+    if (protect(set[0], 16, PROT_READ | PROT_WRITE | PROT_EXEC) || protect(vbr[0], 16, PROT_READ | PROT_WRITE | PROT_EXEC)) return "the system refused a change";
+    put_jump(set[0], room);
+    put_jump(vbr[0], second);
+    protect(set[0], 16, PROT_READ | PROT_EXEC);
+    protect(vbr[0], 16, PROT_READ | PROT_EXEC);
+    return 0;
+}
+
 static const char *patch(struct text text)
 {
     uint8_t *formats[2], *config[1], *create[1], *fec[1];
@@ -117,6 +163,19 @@ static const char *patch(struct text text)
     if (find(text, "41 3A 46 58 75 ?? 41 0F B6 84 24 ?? ?? ?? ?? 41 3A 46 1A 75", flag, 1) != 1)
         return "the stereo setting was not found";
     if (flag[0] < config[0] || flag[0] > config[0] + 0x2000) return "the stereo setting is somewhere else now";
+
+    /* Settings of the voice processing, made in two places. +0x6f is whether it keeps the
+       channels apart. Without it, gain control and the low cut mix both into one */
+    uint8_t *apart[2];
+    if (find(text, "0F 93 43 70 0F 93 43 6E C6 43 6F 00", apart, 1) != 1 || find(text, "C6 43 68 02 C6 43 6F 00 66 C7 43 71 00 00", apart + 1, 1) != 1)
+        return "the voice processing was not found";
+    /* The pipe that plays your own voice back to you (out, kind, channels, ms). Made for one
+       channel, it plays two at half the speed: a deep, slow voice */
+    uint8_t *own[1];
+    if (find(text, "BE 01 00 00 00 BA 01 00 00 00 B9 C8 00 00 00 FF 15", own, 1) != 1)
+        return "the voice monitor was not found";
+    struct { uint8_t *at; uint8_t value; } bytes[] = {{formats[0] + 19, 2}, {formats[1] + 19, 2}, {apart[0] + 11, 1}, {apart[1] + 7, 1}, {own[0] + 6, 2}};
+    enum { BYTES = sizeof bytes / sizeof *bytes };
 
     uint8_t *room = mmap(0, 4096, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
     if (room == MAP_FAILED) return "no memory";
@@ -142,12 +201,12 @@ static const char *patch(struct text text)
     /* Everything is opened before anything is written, so it is all or nothing */
     for (int i = 0; i < 3; i++)
         if (protect(hooks[i].at, 16, PROT_READ | PROT_WRITE | PROT_EXEC)) return "the system refused a change";
-    for (int i = 0; i < 2; i++)
-        if (protect(formats[i], 32, PROT_READ | PROT_WRITE | PROT_EXEC)) return "the system refused a change";
+    for (int i = 0; i < BYTES; i++)
+        if (protect(bytes[i].at, 1, PROT_READ | PROT_WRITE | PROT_EXEC)) return "the system refused a change";
     for (int i = 0; i < 3; i++) put_jump(hooks[i].at, entry[i]);
-    for (int i = 0; i < 2; i++) formats[i][19] = 2;
+    for (int i = 0; i < BYTES; i++) *bytes[i].at = bytes[i].value;
     for (int i = 0; i < 3; i++) protect(hooks[i].at, 16, PROT_READ | PROT_EXEC);
-    for (int i = 0; i < 2; i++) protect(formats[i], 32, PROT_READ | PROT_EXEC);
+    for (int i = 0; i < BYTES; i++) protect(bytes[i].at, 1, PROT_READ | PROT_EXEC);
     return 0;
 }
 
@@ -246,6 +305,11 @@ __attribute__((constructor)) static void start(void)
     find_real();
     bin[1] = 0;
     strcpy(root, path);
+    const char *language = getenv("JISR_LANGUAGE");
+    if (language && *language) {
+        const char *problem = jisr_language(language);
+        if (problem) fprintf(stderr, "jisr language: off, %s\n", problem);
+    }
     const char *stereo = getenv("JISR_STEREO");
     if (!stereo || *stereo != '1') return;
     strcpy(bin, "/lib/discord-phoenix/" ENGINE);
@@ -256,5 +320,19 @@ __attribute__((constructor)) static void start(void)
         dl_iterate_phdr(find_text, &text);
         if (text.len) problem = patch(text);
     }
-    fprintf(stderr, problem ? "jisr stereo: off, %s\n" : "jisr stereo: on\n", problem);
+    const char *how = getenv("JISR_STEREO_HOW"), *said = getenv("JISR_STEREO_SAID");
+    bitrate = how ? atoi(how) : 0;
+    if (bitrate < 64000 || bitrate > 510000) bitrate = 0;
+    const char *loose = !problem && bitrate ? constant(text) : 0;
+    char line[160];
+    if (problem) snprintf(line, sizeof line, "off, %s", problem);
+    else if (loose) snprintf(line, sizeof line, "on, but Discord chooses the bitrate: %s", loose);
+    else if (bitrate) snprintf(line, sizeof line, "on, %d kbps", bitrate / 1000);
+    else strcpy(line, "on");
+    fprintf(stderr, "jisr stereo: %s\n", line);
+    FILE *out = said && *said ? fopen(said, "w") : 0;
+    if (out) {
+        fputs(line, out);
+        fclose(out);
+    }
 }

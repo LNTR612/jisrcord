@@ -1,7 +1,10 @@
 //! Where Phoenix's connections arrive. Discord's API and gateways are opened up for plugins;
 //! everything else goes straight through, still encrypted end to end.
 use crate::codec::Kind;
-use crate::gateway::{self, is_private, now_snowflake, timestamp};
+use crate::gateway::{self, now_snowflake, timestamp, Whose};
+use crate::names;
+use crate::makers;
+use crate::secrets::is_private;
 use crate::plugins::{Host, Verdict};
 use crate::tls::Authority;
 use anyhow::{bail, Context, Result};
@@ -200,24 +203,64 @@ impl Proxy {
 
     async fn request(&self, request: Request<Incoming>, name: &str) -> Result<Response<Body>> {
         let path = request.uri().path().to_owned();
+        if let Some(png) = (name == "discord.com").then(|| makers::picture(&path)).flatten() {
+            let mut picture = full(200, png);
+            picture.headers_mut().insert("content-type", "image/png".parse()?);
+            return Ok(picture);
+        }
         let api = path.strip_prefix("/api/v").and_then(|rest| rest.find('/').map(|at| rest[at..].to_owned()));
         let (Some(api), "discord.com") = (api, name) else { return self.forward(request, name).await };
-        self.host.hub.learn(request.headers());
+        let whose = self.host.hub.learn(request.headers());
+        let method = request.method().as_str().to_owned();
+        let parts: Vec<&str> = api.split('/').skip(1).collect();
+        // Where a name is changed
+        let renames = matches!((method.as_str(), parts.as_slice()),
+            ("PATCH", ["users", "@me"] | ["users", "@me", "profile"] | ["guilds", _, "members", _] | ["users", "@me", "relationships", _]));
         if is_private(&api) {
+            if renames && !request.headers().contains_key("content-encoding") {
+                let (head, body) = request.into_parts();
+                let bytes = body.collect().await?.to_bytes();
+                return self.pass_on(head, Outgoing::Whole(names::plain(&bytes).map_or(bytes, Bytes::from)), name).await;
+            }
             return self.forward(request, name).await;
         }
 
-        let method = request.method().as_str().to_owned();
         let json_body = request.headers().get("content-type").is_some_and(|v| v.as_bytes().starts_with(b"application/json"))
             && !request.headers().contains_key("content-encoding");
-        let parts: Vec<&str> = api.split('/').skip(1).collect();
         let message = match (method.as_str(), parts.as_slice()) {
+            // Plugins have no say in what another account does behind the one in front
+            _ if !whose.front => None,
             ("POST", ["channels", channel, "messages"]) if json_body => Some((*channel, false)),
             ("PATCH", ["channels", channel, "messages", _]) if json_body => Some((*channel, true)),
             _ => None,
         };
-        let patterns = self.host.wants_request(&method, &api);
-        if message.is_none() && patterns.is_empty() {
+        let patterns = if whose.front { self.host.wants_request(&method, &api) } else { Vec::new() };
+        let mut page = None;
+        if let ("GET", ["channels", channel, "messages"]) = (method.as_str(), parts.as_slice()) {
+            let host = self.host.clone();
+            let opened = (*channel).to_owned();
+            if whose.front {
+                tokio::spawn(async move { host.opened(&opened).await });
+            } else {
+                self.host.hub.of(&whose, |state| state.active = Some(opened));
+            }
+            page = self.host.wants_history().then_some(*channel);
+        }
+        let badge = match (method.as_str(), parts.as_slice()) {
+            ("GET", ["users", user, "profile"]) => makers::badge_of(user),
+            _ => None,
+        };
+        let acks = method == "POST" && api == "/read-states/ack-bulk" && json_body;
+        let named = match (method.as_str(), parts.as_slice()) {
+            ("GET", ["channels", _, "messages" | "pins", ..] | ["guilds", _, "messages" | "threads" | "members", ..] | ["users", _] | ["users", _, "profile" | "relationships" | "channels"]) => true,
+            _ => message.is_some(),
+        };
+        let query = request.uri().query().unwrap_or_default().to_owned();
+        let mut request = request;
+        if page.is_some() || badge.is_some() || named {
+            request.headers_mut().insert("accept-encoding", "identity".parse()?);
+        }
+        if message.is_none() && patterns.is_empty() && page.is_none() && badge.is_none() && !named && !(renames && json_body) && !acks {
             return self.forward(request, name).await;
         }
 
@@ -251,7 +294,35 @@ impl Proxy {
                 }
             }
         }
-        self.pass_on(head, Outgoing::Whole(bytes), name).await
+        if renames && json_body {
+            bytes = names::plain(&bytes).map_or(bytes, Bytes::from);
+        }
+        let read = acks.then(|| bytes.clone());
+        let answer = self.pass_on(head, if method == "GET" { Outgoing::Nothing } else { Outgoing::Whole(bytes) }, name).await?;
+        if let Some(read) = read.filter(|_| answer.status().is_success()) {
+            self.host.hub.of(&whose, |state| state.acked(&read));
+        }
+        let answer = match (badge, page) {
+            (Some(badge), _) => self.with_badge(answer, badge).await?,
+            (_, Some(channel)) => self.history(answer, channel, &query, &whose).await?,
+            _ => answer,
+        };
+        if named { self.with_names(answer).await } else { Ok(answer) }
+    }
+
+    /// Passes an answer on with names that Phoenix lays out right.
+    async fn with_names(&self, answer: Response<Body>) -> Result<Response<Body>> {
+        let (mut head, body) = answer.into_parts();
+        if !head.status.is_success() || head.headers.contains_key("content-encoding") {
+            return Ok(Response::from_parts(head, body));
+        }
+        let mut bytes = body.collect().await?.to_bytes();
+        if let Some(new) = names::marked(&bytes) {
+            bytes = new.into();
+            head.headers.remove("content-length");
+            head.headers.remove("etag");
+        }
+        Ok(Response::from_parts(head, Full::new(bytes).map_err(|never| match never {}).boxed_unsync()))
     }
 
     async fn message(&self, channel: &str, edit: bool, bytes: &Bytes) -> Sent {
@@ -328,6 +399,10 @@ impl Proxy {
                         None => format!("No plugin called {name}."),
                     }
                 }
+                "allow" | "deny" => match host.answer(&name, Some(verb == "allow")).await {
+                    Ok(()) => format!("{name}: {verb}."),
+                    Err(err) => format!("{err:#}"),
+                },
                 "pages" => match host.change(|c| (c.pages, c.pages_off_for) = (true, None)) {
                     Ok(()) => "The pages in Discord's settings are back the next time Jisr starts.".into(),
                     Err(err) => format!("{err:#}"),
@@ -335,11 +410,59 @@ impl Proxy {
                 _ => {
                     let mut lines: Vec<_> = host.commands().into_iter().map(|(n, d)| format!("`{prefix}{n}` {d}")).collect();
                     lines.push(format!("`{prefix}jisr on` or `off` <plugin>"));
+                    for id in host.waiting() {
+                        lines.push(format!("{id} wants to run outside code: `{prefix}jisr allow {id}` or `{prefix}jisr deny {id}`"));
+                    }
                     lines.join("\n")
                 }
             };
-            let _ = host.hub.reply(&channel, &text);
+            // With many plugins on, the list is longer than one message can be
+            let mut part = String::new();
+            for line in text.lines() {
+                if !part.is_empty() && part.chars().count() + line.chars().count() > 1800 {
+                    let _ = host.hub.reply(&channel, &std::mem::take(&mut part));
+                }
+                part.push_str(line);
+                part.push('\n');
+            }
+            let _ = host.hub.reply(&channel, part.trim_end());
         });
+    }
+
+    /// Passes a page of messages on, and remembers it. The deleted ones a plugin keeps go back in it.
+    async fn history(&self, answer: Response<Body>, channel: &str, query: &str, whose: &Whose) -> Result<Response<Body>> {
+        let (mut head, body) = answer.into_parts();
+        let mut bytes = body.collect().await?.to_bytes();
+        if head.status == StatusCode::OK && !head.headers.contains_key("content-encoding") {
+            let whole = self.host.hub.of(whose, |state| {
+                state.history(channel, &bytes);
+                state.with_gone(channel, query, &bytes)
+            });
+            if let Some(whole) = whole {
+                bytes = whole.into();
+                head.headers.remove("content-length");
+            }
+            if whose.front {
+                let (host, channel) = (self.host.clone(), channel.to_owned());
+                tokio::spawn(async move { host.saw("messages-loaded", json!({ "channelId": channel })).await });
+            }
+        }
+        Ok(Response::from_parts(head, Full::new(bytes).map_err(|never| match never {}).boxed_unsync()))
+    }
+
+    /// Passes on the profile of somebody who made or supports Jisr, with their badge.
+    async fn with_badge(&self, answer: Response<Body>, badge: &makers::Badge) -> Result<Response<Body>> {
+        let (mut head, body) = answer.into_parts();
+        let mut bytes = body.collect().await?.to_bytes();
+        if head.status == StatusCode::OK && !head.headers.contains_key("content-encoding") {
+            let arabic = self.host.installed().get("arabic").is_some_and(|m| self.host.is_on(m));
+            if let Some(new) = makers::with_badge(&bytes, badge, arabic) {
+                bytes = new.into();
+                head.headers.remove("content-length");
+                head.headers.remove("etag");
+            }
+        }
+        Ok(Response::from_parts(head, Full::new(bytes).map_err(|never| match never {}).boxed_unsync()))
     }
 
     async fn forward(&self, request: Request<Incoming>, name: &str) -> Result<Response<Body>> {
@@ -362,6 +485,7 @@ impl Proxy {
         }
         match body {
             Outgoing::Whole(bytes) => out = out.body(bytes),
+            Outgoing::Nothing => {}
             Outgoing::Stream(body) => {
                 if head.headers.contains_key("content-length") || head.headers.contains_key("transfer-encoding") {
                     out = out.body(reqwest::Body::wrap_stream(body.into_data_stream()));
@@ -380,6 +504,7 @@ impl Proxy {
 }
 
 enum Outgoing {
+    Nothing,
     Stream(Incoming),
     Whole(Bytes),
 }

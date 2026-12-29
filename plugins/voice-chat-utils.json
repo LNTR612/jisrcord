@@ -1,6 +1,6 @@
 {
   "name": "VoiceChatUtilities",
-  "description": "يكتم أو ينقل أو يفصل كل اللي في رومك، إذا عندك الصلاحية · Mutes, moves or disconnects everyone in your voice channel, where you may",
+  "description": "يكتم أو ينقل أو يفصل أو يمنشن كل اللي في الروم، إذا عندك الصلاحية · This plugin allows you to perform multiple actions on an entire channel (move, mute, disconnect, etc.) (originally by dutake)",
   "authors": [
     {
       "name": "LNTR612"

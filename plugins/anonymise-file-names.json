@@ -1,6 +1,6 @@
 {
   "name": "AnonymiseFileNames",
-  "description": "يغير أسماء ملفاتك قبل الرفع · Gives your files random names before they are uploaded",
+  "description": "يغير أسماء ملفاتك قبل الرفع · Anonymise uploaded file names",
   "authors": [
     {
       "name": "LNTR612"

@@ -1,0 +1,11 @@
+{
+  "name": "AutoZipper",
+  "description": "يضغط أنواع ملفات تختارها قبل الرفع. يتطبق مع إعادة تشغيل Discord · Automatically zips specified file types and folders before uploading to Discord",
+  "authors": [
+    {
+      "name": "Snowy",
+      "id": "1183482753375809537"
+    }
+  ],
+  "github": "https://github.com/Equicord/Equicord-2/tree/main/plugins/autoZipper"
+}

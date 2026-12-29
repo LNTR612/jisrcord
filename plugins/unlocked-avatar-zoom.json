@@ -1,0 +1,11 @@
+{
+  "name": "UnlockedAvatarZoom",
+  "description": "تكبير أكثر وأنت تقص صورتك. يتطبق مع إعادة تشغيل Discord · Allows you to zoom in further in the image crop tool when changing your avatar",
+  "authors": [
+    {
+      "name": "nakoyasha",
+      "id": "222069018507345921"
+    }
+  ],
+  "github": "https://github.com/Equicord/Equicord-2/tree/main/plugins/unlockedAvatarZoom"
+}

@@ -1,0 +1,27 @@
+{
+  "name": "VoiceChatDoubleClick",
+  "description": "ضغطة تفتح الروم الصوتي بس، وضغطتين تدخلك · One click only opens a voice channel, a double click joins it",
+  "authors": [
+    {
+      "name": "LNTR612"
+    },
+    {
+      "name": "9at00"
+    }
+  ],
+  "based_on": [
+    {
+      "name": "V",
+      "id": "343383572805058560"
+    },
+    {
+      "name": "D3SOX",
+      "id": "201052085641281538"
+    },
+    {
+      "name": "sadan",
+      "id": "521819891141967883"
+    }
+  ],
+  "github": "https://github.com/Equicord/Equicord-2/tree/main/plugins/vcDoubleClick"
+}

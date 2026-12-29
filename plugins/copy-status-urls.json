@@ -1,0 +1,19 @@
+{
+  "name": "CopyStatusUrls",
+  "description": "ينسخ الرابط اللي في حالة الشخص · Copy the users status url when you right-click it",
+  "authors": [
+    {
+      "name": "LNTR612"
+    },
+    {
+      "name": "9at00"
+    }
+  ],
+  "based_on": [
+    {
+      "name": "sadan",
+      "id": "521819891141967883"
+    }
+  ],
+  "github": "https://github.com/Equicord/Equicord/tree/main/src/equicordplugins/copyStatusUrls"
+}

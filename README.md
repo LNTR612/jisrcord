@@ -20,7 +20,7 @@ Jisr (جسر, "bridge") starts Phoenix and sits between it and Discord as a loca
 
 ## Features
 
-- **87 plugins**, all listed in [PLUGIN-LIST.md](PLUGIN-LIST.md).
+- **197 plugins**, all listed in [PLUGIN-LIST.md](PLUGIN-LIST.md).
 - **Voice:** FakeDeafen, a detector for people who fake it, and dontcntrolme, which undoes server mutes and deafens and takes you back to the channel you pinned.
 - **Stereo microphone**, on by itself.
 - **Settings inside Discord:** Jisr has its own section there, with a page for plugins and one for updates.
@@ -30,7 +30,7 @@ Jisr (جسر, "bridge") starts Phoenix and sits between it and Discord as a loca
 
 ## Installation
 
-There is no release to download yet, so build it as described [below](#building). Once there is one, this installs it:
+This installs the latest release:
 
 ```sh
 curl -fsSL https://github.com/LNTR612/jisrcord/releases/latest/download/install.sh | sh
@@ -72,6 +72,7 @@ You need Rust, Node.js 24 and a C compiler.
 ```sh
 git clone https://github.com/LNTR612/jisrcord && cd jisrcord
 npm ci && tools/get-plugins.sh
+looks/build.sh && natives/build.sh
 mkdir -p target && cc -O2 -fPIC -shared -s -o target/libjisr.so native/*.c
 pages/build.sh
 cargo build --release && node tools/release.mjs && ./install.sh
@@ -93,7 +94,7 @@ cargo test && cargo build --features test-upstream --target-dir target/mock && n
 
 ## Credits
 
-[CREDITS.md](CREDITS.md) for the plugins, [Sunbird](https://github.com/sunbird-tools/sunbird) for the settings pages ([EUPL-1.2](pages/LICENSE-EUPL-1.2.txt), changes in [`pages`](pages/README.md)), [Nanda070](https://github.com/Nanda070/Vencord-FakeDeafenDetector) for the idea of the detector, and [9at00](https://github.com/9at00/dontcntrolme) for dontcntrolme.
+[CREDITS.md](CREDITS.md) for the plugins, [Sunbird](https://github.com/sunbird-tools/sunbird) for the settings pages ([EUPL-1.2](pages/LICENSE-EUPL-1.2.txt), changes in [`pages`](pages/README.md)), [Nanda070](https://github.com/Nanda070/Vencord-FakeDeafenDetector) for the idea of the detector, and [9at00](https://github.com/9at00/dontcntrolme) for dontcntrolme. Part of the Arabic interface is from [arabicUi](https://github.com/viciouscal/Vencord/tree/main/src/plugins/arabicUi) by mar (GPL-3.0), built on [discord-arabic-translations](https://github.com/wickstudio/discord-arabic-translations) by Wick Studio ([MIT](lang/LICENSE-WICK-STUDIO.txt)).
 
 Jisr is [GPL-3.0-or-later](LICENSE).
 

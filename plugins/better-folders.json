@@ -1,0 +1,19 @@
+{
+  "name": "BetterFolders",
+  "description": "إذا فتحت مجلد سيرفرات يسكر الباقي. يتطبق مع إعادة تشغيل Discord · Shows server folders on dedicated sidebar and adds folder related improvements",
+  "authors": [
+    {
+      "name": "Juby210",
+      "id": "324622488644616195"
+    },
+    {
+      "name": "AutumnVN",
+      "id": "393694671383166998"
+    },
+    {
+      "name": "Nuckyz",
+      "id": "235834946571337729"
+    }
+  ],
+  "github": "https://github.com/Equicord/Equicord-2/tree/main/plugins/betterFolders"
+}

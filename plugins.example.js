@@ -6,10 +6,10 @@
 //   requests  watch or answer the app's own API requests   rest      call Discord's API as you
 //   fetch     call other sites
 jisr.plugin({
-  settings: { word: { type: "text", title: "Word", description: "تتبدل قبل الإرسال", default: "brb" } }, // text lines number slider select switch
-  // Drawn by the plugin itself. place: account (beside Mute), servers, or titlebar. More in PLUGINS.md
-  buttons: [{ id: "hi", place: "titlebar", icon: "Star", label: "Say hi", options: true, onPress: () => jisr.toast("Hi!") }],
-  commands: [{ name: "hello", description: "[name]", run: (args) => `Hi ${args || jisr.state.me().username}` }], // ;hello in any chat
+  settings: { word: { type: "text", title: "Word", description: "تتبدل قبل الإرسال", default: "brb" } }, // text lines number slider select switch button
+  // Drawn by the plugin itself. place: account (beside Mute), servers, titlebar, composer, message-bar (over a message)… More in PLUGINS.md
+  buttons: [{ id: "hi", place: "titlebar", icon: jisr.assets.icon("Star"), color: "#ffaa00", label: "Say hi", options: true, onPress: () => jisr.toast("Hi!") }],
+  commands: [{ name: "hello", description: "[name]", run: (args) => `Hi ${args || jisr.state.me().username}` }], // //hello in any chat. With slash: true it is in Discord's own / list
   beforeMessage(m) {
     m.content = m.content.replaceAll(jisr.settings.word, "be right back"); // return false to stop it
   },

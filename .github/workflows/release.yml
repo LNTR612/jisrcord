@@ -1,35 +1,21 @@
-# Publishes a release when Jisr's version goes up, and once a day when Equicord's plugins changed.
+# Publishes what is in release/ when it changes. Jisr takes its updates from the latest release here.
 name: release
 on:
-  push: { branches: [main] }
-  schedule: [{ cron: "17 4 * * *" }]
+  push: { branches: [main], paths: ["release/**"] }
   workflow_dispatch:
 permissions: { contents: write }
 concurrency: release
 jobs:
   release:
-    runs-on: ubuntu-22.04
-    env: { GH_TOKEN: "${{ github.token }}", JISR_REPO: "${{ github.repository }}" }
+    runs-on: ubuntu-24.04
+    env: { GH_TOKEN: "${{ github.token }}" }
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
-        with: { repository: Equicord/Equicord, path: equicord }
-      - uses: actions/setup-node@v4
-        with: { node-version: 24 }
-      - run: rustup update stable && rustup default stable
-      - run: npm ci
-      - run: node tools/port.mjs --equicord equicord --out dist/equicord
-      - run: mkdir -p target && cc -O2 -fPIC -shared -Wall -Wl,-z,relro,-z,now -s -o target/libjisr.so native/phoenix.c
-      - run: pages/build.sh
-      - run: cargo test --release && cargo build --features test-upstream --target-dir target/mock
-      - run: node --test test/
-      - run: cargo build --release && node tools/release.mjs
-      - name: publish what changed
+      - name: every file is whole
         run: |
-          curl -fsSL -o old.json "https://github.com/$JISR_REPO/releases/latest/download/release.json" || echo '{}' > old.json
-          changed=$(node -e '
-            const [a, b] = ["old.json", "dist/release/release.json"].map(f => JSON.parse(require("fs").readFileSync(f)));
-            console.log(a.version !== b.version || a.sha256?.["plugins.json"] !== b.sha256["plugins.json"] ? "yes" : "no")')
-          [ "$changed" = yes ] || exit 0
-          version=$(node -p 'JSON.parse(require("fs").readFileSync("dist/release/release.json")).version')
-          gh release create "v$version-$(date -u +%Y%m%d%H%M)" --latest --title "Jisr $version" --notes "Plugins built from Equicord $(git -C equicord rev-parse --short HEAD)." dist/release/*
+          cd release
+          node -e 'console.log(Object.entries(JSON.parse(require("fs").readFileSync("release.json")).sha256).map(([f, sum]) => sum + "  " + f).join("\n"))' | sha256sum -c -
+      - name: publish
+        run: |
+          version=$(node -p 'JSON.parse(require("fs").readFileSync("release/release.json")).version')
+          gh release create "v$version-$(date -u +%Y%m%d%H%M)" --latest --title "Jisr $version" --notes "Jisr $version for Linux." release/*

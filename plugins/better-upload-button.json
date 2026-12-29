@@ -1,0 +1,15 @@
+{
+  "name": "BetterUploadButton",
+  "description": "زر الرفع يشتغل بضغطة وحدة. يتطبق مع إعادة تشغيل Discord · Upload with a single click, open menu with right click",
+  "authors": [
+    {
+      "name": "fawn",
+      "id": "336678828233588736"
+    },
+    {
+      "name": "V",
+      "id": "343383572805058560"
+    }
+  ],
+  "github": "https://github.com/Equicord/Equicord-2/tree/main/plugins/betterUploadButton"
+}

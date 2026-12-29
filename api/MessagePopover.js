@@ -1,0 +1,2 @@
+// Buttons in the bar over a message, beside Reply. `render(message)` answers { label, icon, onClick, dangerous }, or null to show nothing.
+api.MessagePopover = { addMessagePopoverButton: (id, render, icon) => void core.ui.messagePopover.overMessage(id, render, typeof icon === "object" && icon ? icon : { label: id, icon }), removeMessagePopoverButton: (id) => core.ui.messagePopover.removeOverMessage(id) };

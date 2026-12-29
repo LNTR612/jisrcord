@@ -1,6 +1,6 @@
 {
   "name": "PreviewMessage",
-  "description": "يوريك رسالتك قبل ما ترسلها، لك وحدك · Shows your message to you alone before you send it",
+  "description": "يوريك رسالتك قبل ما ترسلها، لك وحدك · Lets you preview your message before sending it.",
   "authors": [
     {
       "name": "LNTR612"

@@ -1,0 +1,6 @@
+{
+  "name": "VoiceGoblin",
+  "description": "غوبلن يعلمك لما يدخل أصحابك اللي تختارهم الصوت أو ينتقلون أو يطلعون، في السيرفرات المشتركة · A goblin that tells you when the friends you pick join, switch or leave voice, in servers you share",
+  "authors": [{ "name": "LNTR612" }, { "name": "9at00" }],
+  "github": "https://github.com/9at00/voice-goblin"
+}

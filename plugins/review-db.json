@@ -1,6 +1,6 @@
 {
   "name": "ReviewDB",
-  "description": "تقييمات الناس عن شخص، من ReviewDB · What people wrote about someone on ReviewDB",
+  "description": "تقييمات الناس داخل بروفايل كل شخص، وتقدر تكتب تقييمك. آيدي كل بروفايل تفتحه ينرسل لـ ReviewDB · Review other users (Adds a new settings to profiles)",
   "authors": [
     {
       "name": "LNTR612"

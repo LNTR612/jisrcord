@@ -1,0 +1,11 @@
+{
+  "name": "ColorSighted",
+  "description": "نقاط الحالة دوائر بدون أشكال. يتطبق مع إعادة تشغيل Discord · Removes the colorblind-friendly icons from statuses, just like 2015-2017 Discord",
+  "authors": [
+    {
+      "name": "lewisakura",
+      "id": "96269247411400704"
+    }
+  ],
+  "github": "https://github.com/Equicord/Equicord-2/tree/main/plugins/colorSighted"
+}

@@ -1,0 +1,11 @@
+{
+  "name": "BetterGifPicker",
+  "description": "قائمة الـGIF تفتح على المفضلة. يتطبق مع إعادة تشغيل Discord · Makes the gif picker open the favorite category by default",
+  "authors": [
+    {
+      "name": "Samwich",
+      "id": "976176454511509554"
+    }
+  ],
+  "github": "https://github.com/Equicord/Equicord-2/tree/main/plugins/betterGifPicker"
+}

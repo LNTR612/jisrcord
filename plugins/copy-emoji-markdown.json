@@ -1,0 +1,23 @@
+{
+  "name": "CopyEmojiMarkdown",
+  "description": "ينسخ إيموجي الرسالة بصيغته الكاملة · Allows you to copy emojis as formatted string (<:blobcatcozy:1026533070955872337>)",
+  "authors": [
+    {
+      "name": "LNTR612"
+    },
+    {
+      "name": "9at00"
+    }
+  ],
+  "based_on": [
+    {
+      "name": "Happy enderman",
+      "id": "1083437693347827764"
+    },
+    {
+      "name": "Vishnya",
+      "id": "282541644484575233"
+    }
+  ],
+  "github": "https://github.com/Equicord/Equicord/tree/main/src/plugins/copyEmojiMarkdown"
+}

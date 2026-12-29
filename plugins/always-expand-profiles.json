@@ -1,0 +1,11 @@
+{
+  "name": "AlwaysExpandProfiles",
+  "description": "البروفايل يفتح كامل على طول. يتطبق مع إعادة تشغيل Discord · Always expands profile popouts to the full modal",
+  "authors": [
+    {
+      "name": "thororen",
+      "id": "848339671629299742"
+    }
+  ],
+  "github": "https://github.com/Equicord/Equicord-2/tree/main/plugins/alwaysExpandProfiles"
+}

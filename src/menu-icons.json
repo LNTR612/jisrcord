@@ -1,0 +1,14 @@
+{
+  "bigger-stream-preview": "ScreenStream", "blacklist": "Deny", "bypass-status": "BellSlash", "cancel-friend-request": "ChatX", "clean-channel-name": "Hashmark",
+  "come-with-me": "GroupArrowRight", "copy-emoji-markdown": "Copy", "copy-status-urls": "Link", "copy-user-mention": "Copy", "copy-user-urls": "Link",
+  "dontcntrolme": "Pin", "duplicate-category": "FolderPlus", "edit-users": "Pencil", "export-messages": "Download", "expression-manager": "Sticker",
+  "fake-deafen-detector": "Flag", "fast-delete-channels": "Trash", "follow-voice-user": "Headphones", "friend-invites": "LinkPlus", "game-activity-toggle": "GameController",
+  "ghosted": "EmojiSkull", "global-badges": "Badge", "greet-sticker-picker": "StickerPlus", "guild-picker-dumper": "CloudDownload", "hide-messages": "EyeSlash",
+  "hide-servers": "EyeSlash", "ignore-activities": "BlurBackground", "ignore-calls": "PhoneHangUp", "in-role": "Tags", "jump-to": "ArrowLargeUp",
+  "last-active": "Clock", "layout-fix": "Keyboard", "message-logger": "Transcript", "mod-view": "Moderation", "new-guild-settings": "ServerGrid",
+  "pause-invites-forever": "Pause", "permissions-viewer": "ShieldUser", "remind-me": "Timer", "repeat-messages": "Retry", "reverse-image-search": "MagnifyingGlass",
+  "server-cloner": "Copy", "server-info": "CircleInformation", "show-me-your-name": "IdCard", "show-message-embeds": "Embed", "show-roles-in-chat": "Tags",
+  "silent-typing": "Keyboard", "status-presets": "ListBullets", "sticker-blocker": "StickerDead", "timezones": "GlobeEarth", "translate": "Language",
+  "unsuppress-embeds": "Embed", "view-icons": "Images", "view-raw": "AngleBrackets", "voice-buttons": "PhoneHangUp",
+  "voice-chat-utils": "SettingsCircle", "voice-goblin": "Eye", "voice-jump": "DoorEnter", "voice-log": "ListView", "wait-for-slot": "Hourglass", "who-reacted": "Reaction"
+}

@@ -1,6 +1,6 @@
 {
   "name": "MessageLogger",
-  "description": "يخلي الرسايل المحذوفة ظاهرة، ويوريك النص قبل التعديل · Keeps deleted messages on screen and shows what an edit replaced",
+  "description": "يخلي الرسايل المحذوفة ظاهرة، ويوريك النص قبل التعديل · Temporarily logs deleted and edited messages.",
   "authors": [
     {
       "name": "LNTR612"

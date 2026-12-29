@@ -1,0 +1,21 @@
+{
+  "name": "CustomSounds",
+  "description": "تغيّر أصوات Discord بأصوات من جهازك. يتطبق مع إعادة تشغيل Discord، وبعدها الأمر sound يغيّر على طول · Your own sounds in place of Discord's",
+  "authors": [
+    {
+      "name": "LNTR612"
+    },
+    {
+      "name": "9at00"
+    }
+  ],
+  "based_on": [
+    {
+      "name": "ScattrdBlade"
+    },
+    {
+      "name": "TheKodeToad"
+    }
+  ],
+  "github": "https://github.com/Equicord/Equicord/tree/main/src/equicordplugins/customSounds"
+}

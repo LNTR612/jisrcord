@@ -1,6 +1,6 @@
 {
   "name": "NormalizeMessageLinks",
-  "description": "يخلي روابط canary و ptb روابط عادية · Turns canary and ptb links into ordinary ones",
+  "description": "يخلي روابط canary و ptb روابط عادية · Strip canary/ptb from message links",
   "authors": [
     {
       "name": "LNTR612"
