@@ -6,14 +6,14 @@
 
 **كلينت مود عربي وخفيف لـDiscord Phoenix**
 
-![Beta](https://img.shields.io/badge/status-beta-c8202f) ![Windows](https://img.shields.io/badge/windows-10%2B-111) ![Linux](https://img.shields.io/badge/linux-x86--64-111) ![License](https://img.shields.io/badge/license-GPL--3.0-111)
+![Beta](https://img.shields.io/badge/status-beta-c8202f) ![Windows](https://img.shields.io/badge/windows-10%2B-111) ![Linux](https://img.shields.io/badge/linux-x86--64-111) [![Discord](https://img.shields.io/badge/discord-join-5865F2?logo=discord&logoColor=white)](https://discord.gg/6dcpqNYBcA) ![License](https://img.shields.io/badge/license-GPL--3.0-111)
 
-[**تحميل لويندوز**](https://github.com/LNTR612/jisrcord/releases/download/windows-beta/jisr-installer.exe) · [البلوقنات](PLUGIN-LIST.md) · [English](README.md)
+[**تحميل لويندوز**](https://github.com/LNTR612/jisrcord/releases/download/windows-beta/jisr-installer.exe) · [البلوقنات](PLUGIN-LIST.md) · [Discord](https://discord.gg/6dcpqNYBcA) · [English](README.md)
 
 </div>
 
 > [!IMPORTANT]
-> **نسخة بيتا.** ممكن تلقى فيها أخطاء. إذا صار شيء، [اكتبه لنا](https://github.com/LNTR612/jisrcord/issues).
+> **نسخة بيتا.** ممكن تلقى فيها أخطاء. إذا صار شيء، اكتبه لنا في [الديسكورد](https://discord.gg/6dcpqNYBcA) أو [Issues](https://github.com/LNTR612/jisrcord/issues).
 
 <div dir="rtl">
 
@@ -48,6 +48,10 @@ curl -fsSL https://github.com/LNTR612/jisrcord/releases/latest/download/install.
 بعدها نزّل Phoenix بالأمر `jisr phoenix`، وسكّر ديسكورد، وشغّل **Jisr** من قائمة البرامج.
 
 على النظامين، حسابك لازم يكون عنده وصول لـPhoenix من ديسكورد.
+
+## السيرفر
+
+[سيرفر الديسكورد](https://discord.gg/6dcpqNYBcA) للشكاوي والتحديثات والأفكار.
 
 ## للمطورين
 

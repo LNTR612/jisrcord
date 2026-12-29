@@ -6,14 +6,14 @@
 
 **A light, Arabic-first client mod for Discord Phoenix**
 
-![Beta](https://img.shields.io/badge/status-beta-c8202f) ![Windows](https://img.shields.io/badge/windows-10%2B-111) ![Linux](https://img.shields.io/badge/linux-x86--64-111) ![License](https://img.shields.io/badge/license-GPL--3.0-111)
+![Beta](https://img.shields.io/badge/status-beta-c8202f) ![Windows](https://img.shields.io/badge/windows-10%2B-111) ![Linux](https://img.shields.io/badge/linux-x86--64-111) [![Discord](https://img.shields.io/badge/discord-join-5865F2?logo=discord&logoColor=white)](https://discord.gg/6dcpqNYBcA) ![License](https://img.shields.io/badge/license-GPL--3.0-111)
 
-[**Download for Windows**](https://github.com/LNTR612/jisrcord/releases/download/windows-beta/jisr-installer.exe) · [Plugins](PLUGIN-LIST.md) · [العربية](README.ar.md)
+[**Download for Windows**](https://github.com/LNTR612/jisrcord/releases/download/windows-beta/jisr-installer.exe) · [Plugins](PLUGIN-LIST.md) · [Discord](https://discord.gg/6dcpqNYBcA) · [العربية](README.ar.md)
 
 </div>
 
 > [!IMPORTANT]
-> **This is a beta.** Expect some bugs, and please [report them](https://github.com/LNTR612/jisrcord/issues).
+> **This is a beta.** Expect some bugs, and please tell us on [Discord](https://discord.gg/6dcpqNYBcA) or in [Issues](https://github.com/LNTR612/jisrcord/issues).
 
 ## Features
 
@@ -42,6 +42,10 @@ curl -fsSL https://github.com/LNTR612/jisrcord/releases/latest/download/install.
 Then get Phoenix with `jisr phoenix`, quit Discord, and start **Jisr** from your applications.
 
 On both, your account needs access to Phoenix from Discord.
+
+## Community
+
+Our [Discord server](https://discord.gg/6dcpqNYBcA) is the place for problems, updates and ideas.
 
 ## For developers
 
