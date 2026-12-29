@@ -236,6 +236,8 @@ jisr.forgetMessage(id);                                                         
 jisr.timeZone("Asia/Riyadh");                                                // { valid, timeZone, offsetSeconds, abbreviation }
 ```
 
+جسر يحدد سرعة `jisr.rest` و`jisr.send` لكل البلوقنات: كم طلب مع بعض، ثم واحد كل كم ثانية. وإذا قال Discord "انتظر"، يوقف الكل. فلا تعيد الطلب بنفسك، وإذا رجع لك 429 وقّف.
+
 <div dir="rtl">
 
 قطعة `jisr.draw` فيها `text` أو `icon` ولون `color`. و`tint` يلون نص الرسالة، و`row` يلون خلفيتها. القطعة عند `member` تقدر تحط زر يطلع لما الماوس على الشخص: `button` أيقونته و`tip` كلامه و`onPress`. النص والأيقونات نفسها ما تنضغط، فحط أزرارها في كليك يمين. و`keep: true` يخلي الرسالة ظاهرة بعد ما يحذفها المستخدم بنفسه، لأن Discord يشيلها من الشاشة قبل ما يوصل الخبر لجسر.

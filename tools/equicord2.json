@@ -328,7 +328,13 @@
  },
  "scheduledMessages": {
   "id": "scheduled-messages",
-  "ar": "يرسل رسالتك بعد مدة أو في وقت تحدده"
+  "ar": "يرسل رسالتك بعد مدة أو في وقت تحدده",
+  "change": [
+   [
+    "      await new Promise((r) => setTimeout(r, 350));",
+    "      await new Promise((r) => setTimeout(r, 600));"
+   ]
+  ]
  },
  "sedEnhanced": {
   "id": "sed-enhanced",

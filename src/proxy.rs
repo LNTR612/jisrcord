@@ -201,7 +201,19 @@ impl Proxy {
 
     // ---- API requests ----
 
+    /// Writes down what Discord turned away, and each try to join a server, so there is something to look at after.
     async fn request(&self, request: Request<Incoming>, name: &str) -> Result<Response<Body>> {
+        let (method, path) = (request.method().clone(), request.uri().path().to_owned());
+        let answer = self.pass(request, name).await?;
+        let api = path.strip_prefix("/api/v").and_then(|rest| rest.find('/').map(|at| &rest[at..])).unwrap_or("");
+        let status = answer.status().as_u16();
+        if !api.is_empty() && (matches!(status, 401 | 403 | 429) || method == "POST" && api.starts_with("/invites/")) {
+            self.host.pace.note("Discord", &format!("{method} {}", crate::pace::masked(api)), &status.to_string());
+        }
+        Ok(answer)
+    }
+
+    async fn pass(&self, request: Request<Incoming>, name: &str) -> Result<Response<Body>> {
         let path = request.uri().path().to_owned();
         if let Some(png) = (name == "discord.com").then(|| makers::picture(&path)).flatten() {
             let mut picture = full(200, png);

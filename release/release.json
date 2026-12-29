@@ -1,14 +1,14 @@
 {
  "version": "0.9.0",
- "built": 1798522869,
+ "built": 1798530439,
  "sha256": {
-  "jisr": "fb78bfa8dc9b4146e264a42899bcb3347b2bfdb9292d04326819ad3288bfebdc",
+  "jisr": "df56dcd876d1b7af90811417277cb3bc92f56c27d3008ade8fd40c6c7d32da92",
   "libjisr.so": "87b23a218af285da8396dbe7f472d7d6b06abf4c636fff3b4ccf8819ee5ea4fc",
   "libjisr-pages.so": "8fa5b1046d6820eafa9d47f0dc425b15f351b664a009cc7cb90e7510ccfbb31d",
   "libjisr-looks.so": "c0a6462f7cbdc8c19e58d1ede1813e6d0970c2ed90664974d20f5f8d5ef52227",
   "libfeatherlight.so": "5ffece2fb0c7482350b94817c466f14ca05581711ab8179b7e61751bc4fb8c1b",
   "libmono_voices.so": "578441d132769d60b031b9247b447d593ea0f5868375de58c3bb7b51ce493e8e",
   "libvoice_replay.so": "0a665e7c7520d3453ad265d4b5f9e21df1d961e1a637c50803aa092089bcea1c",
-  "plugins.json": "83ffe67922774ce5e920e3184d3b78b7581d7c17579ee31ea30f9d5cb766ead9"
+  "plugins.json": "4a6786f5ab9b1b2bc9f061aa59e2c04810217678ec21c1fe564d4865b4427ce9"
  }
 }

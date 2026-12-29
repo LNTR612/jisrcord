@@ -7,6 +7,7 @@ mod gateway;
 mod listen;
 mod makers;
 mod names;
+mod pace;
 mod panel;
 mod phoenix;
 mod plugins;

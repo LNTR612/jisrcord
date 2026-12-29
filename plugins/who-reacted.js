@@ -1,4 +1,4 @@
-// @version 1.1.0
+// @version 1.1.1
 // @permissions gateway rest
 async function read({ channel, message }) {
   const res = await jisr.rest.get(`/channels/${channel}/messages?limit=1&around=${message}`);
@@ -17,7 +17,7 @@ jisr.plugin({ settings: {
   for (const r of m.reactions.slice(0, Number(jisr.settings.reactionLimit) || 8).filter((r) => !(jisr.settings.reactorLimit > 0) || r.count <= jisr.settings.reactorLimit)) {
     const res = await jisr.rest.get(`/channels/${target.channel}/messages/${m.id}/reactions/${encodeURIComponent(r.emoji.id ? `${r.emoji.name}:${r.emoji.id}` : r.emoji.name)}?limit=50`);
     parts.push({ title: `${r.emoji.id ? `:${r.emoji.name}:` : r.emoji.name} ${r.count}`, text: res.ok ? res.json().map((u) => u.global_name || u.username).join("\n") : `HTTP ${res.status}` });
-    await jisr.sleep(300);
+    await jisr.sleep(500);
   }
   jisr.page("Who Reacted", parts);
 } }] });

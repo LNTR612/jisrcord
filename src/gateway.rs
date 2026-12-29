@@ -402,16 +402,8 @@ impl Hub {
                 }
                 tokio::time::sleep(Duration::from_millis(250)).await;
             };
-            let request = request.headers(signed_in);
-            for _ in 0..2 {
-                let answer = request.try_clone().context("request")?.send().await.map_err(|e| e.without_url())?;
-                let wait = answer.headers().get("retry-after").and_then(|v| v.to_str().ok()?.parse::<f64>().ok());
-                match (answer.status().as_u16(), wait) {
-                    (429, Some(wait)) if wait <= 10.0 => tokio::time::sleep(Duration::from_secs_f64(wait.max(0.1))).await,
-                    _ => return read(answer, false).await.map(clean),
-                }
-            }
-            read(request.send().await.map_err(|e| e.without_url())?, false).await.map(clean)
+            // When to ask, and whether again, is for `pace.rs`
+            read(request.headers(signed_in).send().await.map_err(|e| e.without_url())?, false).await.map(clean)
         })
     }
 
@@ -844,7 +836,12 @@ async fn outgoing(host: &Host, conn: &Conn, data: &[u8]) -> Verdict {
             }
             login.presence
         }),
-        (3, Some(d)) => serde_json::from_str(d.get()).ok(),
+        (3 | 4, Some(d)) => {
+            if host.hub.in_front(conn) {
+                host.pace.overtaken(frame.op);
+            }
+            if frame.op == 3 { serde_json::from_str(d.get()).ok() } else { None }
+        }
         _ => None,
     };
     if let Some(presence) = presence.filter(Value::is_object) {
