@@ -21,6 +21,9 @@ for (const files of builds) for (const [name, from] of Object.entries(files)) fs
 if (builds.includes(LINUX)) fs.copyFileSync(at('install.sh'), path.join(out, 'install.sh'));
 if (builds.includes(WINDOWS)) fs.copyFileSync(at('target/windows/jisr-installer.exe'), path.join(out, 'jisr-installer.exe'));
 const version = /^version = "(.+)"/m.exec(fs.readFileSync(at('Cargo.toml'), 'utf8'))[1];
+// The number stays at 0.9.0 and updates go by `built`. Up to 0.9.22 Jisr went by the number, so the developers' release
+// says a higher one to it; the public one never had those
+const said = (process.env.JISR_REPO || 'LNTR612/jisrcord').endsWith('-bin') ? '0.9.23' : version;
 const sha256 = Object.fromEntries([...builds.flatMap(Object.keys), 'plugins.json'].map(f => [f, crypto.createHash('sha256').update(fs.readFileSync(path.join(out, f))).digest('hex')]));
-fs.writeFileSync(path.join(out, 'release.json'), JSON.stringify({ version, built: Math.floor(Date.now() / 1000), sha256 }, null, 1));
+fs.writeFileSync(path.join(out, 'release.json'), JSON.stringify({ version: said, program: version, built: Math.floor(Date.now() / 1000), sha256 }, null, 1));
 console.log(`${out}: Jisr ${version} for ${builds.map(b => b === LINUX ? 'Linux' : 'Windows').join(' and ')}, ${Object.keys(pack).length} plugins`);

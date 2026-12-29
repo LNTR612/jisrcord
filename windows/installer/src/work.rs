@@ -199,8 +199,13 @@ fn release() -> Result<Value> {
     Ok(release)
 }
 
+/// The number of the program in it. `version` can be higher, for a Jisr that still goes by numbers.
+fn number(release: &Value) -> Option<&str> {
+    release["program"].as_str().or(release["version"].as_str())
+}
+
 pub fn latest() -> Result<String> {
-    Ok(release()?["version"].as_str().context("release.json has no version")?.to_owned())
+    Ok(number(&release()?).context("release.json has no version")?.to_owned())
 }
 
 /// The version that is installed, from Jisr itself.
@@ -289,7 +294,7 @@ pub fn install(phoenix: Option<&Path>, tell: &dyn Fn(String, f32)) -> Result<Str
     if me != copy {
         put(&copy, &std::fs::read(&me)?)?;
     }
-    let version = release["version"].as_str().unwrap_or_default();
+    let version = number(&release).unwrap_or_default();
     shortcuts()?;
     list(version, &copy)?;
 

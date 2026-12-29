@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/icon.png" width="120" alt="Jisr's icon">
+<img src="windows/assets/icon.png" width="120" alt="Jisr's icon">
 
 # Jisrcord Beta
 

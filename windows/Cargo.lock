@@ -771,7 +771,7 @@ dependencies = [
 
 [[package]]
 name = "jisr"
-version = "0.9.22"
+version = "0.9.0"
 dependencies = [
  "anyhow",
  "base64 0.22.1",

@@ -13,7 +13,7 @@ const mine = os.userInfo().username; for (const f of fs.readdirSync(dir)) { cons
 const from = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8', cwd: import.meta.dirname }).trim(); gh('api', `repos/${repo}/commits/${from}`, '--jq', '.sha');
 // The public one has a release for Windows alone, whose files are changed. release.json goes last: until then the old one counts
 if (repo === 'LNTR612/jisrcord') {
-  const tag = 'windows-beta', title = `Jisr ${release.version} Beta for Windows`, notes = process.argv[2], files = fs.readdirSync(dir).filter(f => f !== 'release.json').map(f => path.join(dir, f));
+  const tag = 'windows-beta', title = `Jisr ${(release.program ?? release.version)} Beta for Windows`, notes = process.argv[2], files = fs.readdirSync(dir).filter(f => f !== 'release.json').map(f => path.join(dir, f));
   if (JSON.parse(gh('release', 'list', '-R', repo, '--json', 'tagName')).some(r => r.tagName === tag)) {
     gh('release', 'upload', tag, '-R', repo, '--clobber', ...files); gh('release', 'upload', tag, '-R', repo, '--clobber', file);
     gh('api', '-X', 'PATCH', `repos/${repo}/git/refs/tags/${tag}`, '-f', `sha=${from}`, '-F', 'force=true'); console.log(gh('release', 'edit', tag, '-R', repo, '--title', title, ...(notes ? ['--notes', notes] : [])));
@@ -32,5 +32,5 @@ if (before) {
     fs.writeFileSync(file, JSON.stringify(release, null, 1));
   } finally { fs.rmSync(old, { recursive: true, force: true }); }
 }
-const tag = `v${release.version}-${new Date(release.built * 1000).toISOString().replace(/\D/g, '').slice(0, 12)}`;
-console.log(gh('release', 'create', tag, '-R', repo, '--target', from, '--latest', '--title', `Jisr ${release.version}`, '--notes', process.argv[2] ?? '', ...fs.readdirSync(dir).map(f => path.join(dir, f))));
+const tag = `v${(release.program ?? release.version)}-${new Date(release.built * 1000).toISOString().replace(/\D/g, '').slice(0, 12)}`;
+console.log(gh('release', 'create', tag, '-R', repo, '--target', from, '--latest', '--title', `Jisr ${(release.program ?? release.version)}`, '--notes', process.argv[2] ?? '', ...fs.readdirSync(dir).map(f => path.join(dir, f))));

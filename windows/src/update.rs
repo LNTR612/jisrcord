@@ -132,12 +132,12 @@ pub fn installed_dir(host: &Host) -> PathBuf {
 }
 
 async fn client(host: &Host, repo: &str, release: &Value) -> Result<Option<String>> {
-    let version = release["version"].as_str().context("release.json has no version")?;
+    let version = release["program"].as_str().or(release["version"].as_str()).context("release.json has no version")?;
     let dir = installed_dir(host);
-    // The number can stay the same from one release to the next, so the time it was built counts too
+    // The number stays at 0.9.0, so what was built later is newer, whatever it says
     let built = |v: &Value| v["built"].as_u64().unwrap_or(0);
     let have = std::fs::read(dir.join("release.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).map_or(0, |v: Value| built(&v));
-    let fresh = newer(version, env!("CARGO_PKG_VERSION")) || (version == env!("CARGO_PKG_VERSION") && built(release) > have);
+    let fresh = if built(release) > 0 { built(release) > have } else { newer(version, env!("CARGO_PKG_VERSION")) };
     // A copy run from a build folder is somebody working on it
     if !fresh || std::env::current_exe()?.parent().and_then(|at| at.canonicalize().ok()) != dir.canonicalize().ok() {
         return Ok(None);

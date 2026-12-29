@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/icon.png" width="120" alt="أيقونة جسر">
+<img src="windows/assets/icon.png" width="120" alt="أيقونة جسر">
 
 # Jisrcord Beta
 

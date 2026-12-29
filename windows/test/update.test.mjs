@@ -15,8 +15,8 @@ test.describe('updates', { concurrency: 3 }, () => {
       let s = await j.panel('state'); assert.deepEqual(s.plugins.map(p => [p.id, p.name, p.running]), [['fresh', 'Fresh One', true]], 'plugins still update by themselves');
       j.server.routes[`GET /${FILES[1]}`] = () => [200, files[FILES[1]], {}];
       r = await j.panel('update', {}); assert.match(r.report.join(), /99\.0\.0 is ready/); assert.equal(fs.readFileSync(j.at('data/jisr/bin', FILES[0]), 'utf8'), 'new program'); assert.equal(fs.readFileSync(j.at('data/jisr/native', library('helper')), 'utf8'), 'new helper'); if (!windows) assert.equal(fs.statSync(j.at('data/jisr/bin', FILES[0])).mode & 0o777, 0o755);
-      // The number stays, and what was built later is still newer
-      const number = (await j.panel('state')).version; Object.assign(release, { version: number, built: 200 }); files[FILES[0]] = Buffer.from('newer program'); release.sha256[FILES[0]] = sha(files[FILES[0]]); j.server.routes[`GET /${FILES[0]}`] = () => [200, files[FILES[0]], {}]; fs.writeFileSync(j.at('data/jisr/bin/release.json'), JSON.stringify({ version: number, built: 100 }));
+      // The number says nothing: what was built later is newer
+      const number = (await j.panel('state')).version; Object.assign(release, { version: '0.0.1', program: number, built: 200 }); files[FILES[0]] = Buffer.from('newer program'); release.sha256[FILES[0]] = sha(files[FILES[0]]); j.server.routes[`GET /${FILES[0]}`] = () => [200, files[FILES[0]], {}]; fs.writeFileSync(j.at('data/jisr/bin/release.json'), JSON.stringify({ version: number, built: 100 }));
       await j.panel('update', {}); assert.equal(fs.readFileSync(j.at('data/jisr/bin', FILES[0]), 'utf8'), 'newer program'); assert.equal(JSON.parse(fs.readFileSync(j.at('data/jisr/bin/release.json'))).built, 200);
       fs.writeFileSync(j.at('data/jisr/bin', FILES[0]), 'mine'); release.built = 150; await j.panel('update', {}); assert.equal(fs.readFileSync(j.at('data/jisr/bin', FILES[0]), 'utf8'), 'mine', 'an older one is left alone');
     } finally { await j.stop(); }
