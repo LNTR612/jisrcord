@@ -8,7 +8,7 @@
 
 ![Beta](https://img.shields.io/badge/status-beta-c8202f) ![Windows](https://img.shields.io/badge/windows-10%2B-111) ![Linux](https://img.shields.io/badge/linux-x86--64-111) [![Discord](https://img.shields.io/badge/discord-join-5865F2?logo=discord&logoColor=white)](https://discord.gg/6dcpqNYBcA) ![License](https://img.shields.io/badge/license-GPL--3.0-111)
 
-[**Download for Windows**](https://github.com/LNTR612/jisrcord/releases/download/windows-beta/jisr-installer.exe) · [Plugins](PLUGIN-LIST.md) · [Discord](https://discord.gg/6dcpqNYBcA) · [العربية](README.ar.md)
+[**Download for Windows**](https://github.com/LNTR612/jisrcord/releases/download/windows-beta/jisr-installer.exe) · [Website](https://overdose.cyou/en/) · [Plugins](PLUGIN-LIST.md) · [Discord](https://discord.gg/6dcpqNYBcA) · [العربية](README.ar.md)
 
 </div>
 
