@@ -1,6 +1,6 @@
 # Plugins in Jisrcord
 
-**197** plugins. Turn them on from Jisr Settings → Plugins.
+**198** plugins. Turn them on from Jisr Settings → Plugins.
 
 | Plugin | What it does |
 |---|---|
@@ -56,6 +56,7 @@
 | FakeDeafen | يخليك تبان مدفّن للناس وأنت تسمع وتتكلم · Shows you as deafened to others while you still hear and talk |
 | FakeDeafenDetector | يعلّم 🚩 على اللي يتكلم وهو مبيّن مكتوم أو مدفّن · Flags people heard talking while they show as muted or deafened |
 | FakeNitro | يرسل الإيموجي والستيكر كرابط صورة · Allows you to send fake emojis/stickers, use nitro themes, and stream in nitro quality |
+| FakeOfflineDetector | يعلّم على أصدقائك اللي يكتبون أو يدخلون صوت وهم مبيّنين أوفلاين · Marks friends who are active while they show as offline |
 | FastDeleteChannels | تحذف روم بكليك يمين، مع تأكيد · Adds a trash icon to delete channels |
 | Featherlight | يخفف Discord: يرسم أقل ويرجع الرام اللي ما يحتاجه · Makes Discord lighter |
 | FindReply | ينقلك لأول رد على الرسالة · Jumps to the earliest reply to a message in a channel (lets you follow past conversations more easily). |

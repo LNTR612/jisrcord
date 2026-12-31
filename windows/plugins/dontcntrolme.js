@@ -1,5 +1,4 @@
 // @version 1.3.1
-// @default on
 // @permissions gateway rest
 const BUDGET = 10, WINDOW = 30000; // how often a mute is undone before it waits a little
 let used = [];

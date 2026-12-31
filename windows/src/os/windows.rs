@@ -181,9 +181,35 @@ pub fn no_window(command: &mut tokio::process::Command) {
 }
 
 pub fn programs(paths: &Paths) -> Vec<PathBuf> {
-    let mut all = vec![crate::phoenix::binary(paths)];
-    all.extend(["DiscordPhoenix", "Discord", "DiscordPTB", "DiscordCanary"].iter().map(|name| chosen(&local().join(name))));
+    // These two keep their sign-ins in the same place, so the newer one can take over from the other
+    let mut all = vec![crate::phoenix::binary(paths), chosen(&local().join("DiscordPhoenix"))];
+    all.retain(|program| program.is_file());
+    all.sort_by_key(|program| std::cmp::Reverse(crate::phoenix::parts(&version(program).unwrap_or_default())));
+    all.extend(["Discord", "DiscordPTB", "DiscordCanary"].iter().map(|name| chosen(&local().join(name))));
     all
+}
+
+/// The Phoenix that was installed by itself, which nothing updates.
+pub fn alone(program: &Path) -> bool {
+    program.starts_with(local().join("DiscordPhoenix"))
+}
+
+/// What a program says its version is, such as 2.0.102170.
+pub fn version(program: &Path) -> Option<String> {
+    use windows_sys::Win32::Storage::FileSystem::{GetFileVersionInfoSizeW, GetFileVersionInfoW, VerQueryValueW, VS_FIXEDFILEINFO};
+    let name: Vec<u16> = program.as_os_str().encode_wide().chain([0]).collect();
+    // SAFETY: the buffer is as big as Windows said, and what is found in it is read before it goes.
+    unsafe {
+        let size = GetFileVersionInfoSizeW(name.as_ptr(), std::ptr::null_mut());
+        let mut all = vec![0_u32; (size as usize).div_ceil(4)];
+        let (mut at, mut len) = (std::ptr::null_mut(), 0);
+        if size == 0 || GetFileVersionInfoW(name.as_ptr(), 0, size, all.as_mut_ptr().cast()) == 0 || VerQueryValueW(all.as_ptr().cast(), [92_u16, 0].as_ptr(), &raw mut at, &raw mut len) == 0 || (len as usize) < size_of::<VS_FIXEDFILEINFO>() {
+            return None;
+        }
+        let info = at.cast::<VS_FIXEDFILEINFO>().read_unaligned();
+        let (high, low) = (info.dwFileVersionMS, info.dwFileVersionLS);
+        Some(format!("{}.{}.{}.{}", high >> 16, high & 0xffff, low >> 16, low & 0xffff))
+    }
 }
 
 /// A symbolic link would need administrator rights, so the version is in a small file.

@@ -203,7 +203,12 @@ impl Panel {
                 self.host.remove(text("id")?).await?;
                 self.host.forget(text("id")?)?;
             }
-            "POST /api/update" => return Ok(json!({ "report": update::run(&self.host).await })),
+            "POST /api/update" => {
+                // Hundreds of megabytes, so it says by itself when it is there
+                let host = self.host.clone();
+                tokio::spawn(async move { crate::phoenix::keep_new(&host).await });
+                return Ok(json!({ "report": update::run(&self.host).await }));
+            }
             _ => bail!("no such route"),
         }
         Ok(self.host.overview())

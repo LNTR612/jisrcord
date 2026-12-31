@@ -20,7 +20,7 @@ export async function until(what, get, ms = 6000) {
   for (const end = Date.now() + ms; Date.now() < end; await sleep(15)) { const v = await get(); if (v) return v; }
   throw new Error('timed out: ' + what);
 }
-export async function start({ temp, plugins = [], extra = {}, storage = {}, files = {}, config = {}, installed = false, pages = false, looks = false, crash = false, fault = false, fall, bin = process.env.JISR ?? path.join(mock, FILES[0]) } = {}) {
+export async function start({ temp, plugins = [], extra = {}, storage = {}, files = {}, config = {}, installed = false, pages = false, looks = false, crash = false, fault = false, fall, prepare, bin = process.env.JISR ?? path.join(mock, FILES[0]) } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'jisr-test-'));
   const at = (...p) => path.join(dir, ...p);
   for (const d of ['config/jisr/plugins', 'data/jisr/plugins', 'run', 'temp']) fs.mkdirSync(at(d), { recursive: true });
@@ -33,6 +33,7 @@ export async function start({ temp, plugins = [], extra = {}, storage = {}, file
   for (const [id, code] of Object.entries(extra)) { fs.writeFileSync(at('config/jisr/plugins', id + '.js'), code); enabled[id] = true; }
   fs.writeFileSync(at('config/jisr/config.json'), JSON.stringify({ phoenix: phoenix(), prefix: '//', auto_update: false, stereo: false, enabled, allowed: Object.fromEntries([['mono-voices', 'mono_voices'], ['featherlight', 'featherlight'], ['voice-replay', 'voice_replay']].map(([id, lib]) => [id, [`native lib${lib}.so`]])), ...config }));
   if (installed) { fs.mkdirSync(at('data/jisr/bin'), { recursive: true }); fs.copyFileSync(bin, at('data/jisr/bin', FILES[0])); bin = at('data/jisr/bin', FILES[0]); if (windows) fs.copyFileSync(path.join(root, 'target/jisr.dll'), at('data/jisr/bin/jisr.dll')); if (pages) { fs.mkdirSync(at('data/jisr/native')); for (const f of ['mono_voices', 'featherlight', 'voice_replay']) fs.writeFileSync(at('data/jisr/native', library(f)), ''); } if (looks) fs.writeFileSync(at('data/jisr/bin', LOOKS), ''); if (pages) fs.writeFileSync(at('data/jisr/bin', FILES[2]), ''); }
+  prepare?.(at);
   const server = await discord().listen();
   fs.mkdirSync(at('bin'));
   const surroundings = windows ? { ...process.env, APPDATA: at('config'), LOCALAPPDATA: at('data'), TEMP: at('temp'), TMP: at('temp'), USERPROFILE: dir, JISR_TEST_UPSTREAM: server.address, JISR_TEST_ENV: at('env.json'), JISR_TEST_TOASTS: at('toasts'), ...(crash && { JISR_TEST_CRASH: '1' }), ...(fault && { JISR_TEST_FAULT: '1' }), ...(fall && { JISR_TEST_FALL: fall }) } : { PATH: `${at(crash ? 'bin/crash' : 'bin')}:${at('bin')}:${process.env.PATH}`, HOME: dir, XDG_CONFIG_HOME: at('config'), XDG_DATA_HOME: at('data'), XDG_RUNTIME_DIR: at('run'), JISR_TEST_UPSTREAM: server.address, ...(fall && { JISR_TEST_FALL: fall }), JISR_TEST_ENV: at('env.json'), ...(process.env.JISR_TEST_GH && { JISR_TEST_GH: process.env.JISR_TEST_GH }) };

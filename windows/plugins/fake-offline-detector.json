@@ -1,0 +1,10 @@
+{
+  "name": "FakeOfflineDetector",
+  "description": "يعلّم على أصدقائك اللي يكتبون أو يدخلون صوت وهم مبيّنين أوفلاين · Marks friends who are active while they show as offline",
+  "authors": [
+    {
+      "name": "9at00"
+    }
+  ],
+  "github": "https://github.com/9at00/fake-offline-detector"
+}

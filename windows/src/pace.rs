@@ -23,6 +23,7 @@ const PRESENCE: Rate = Rate(3, Duration::from_secs(6));
 const VOICE: Rate = Rate(5, Duration::from_secs(3));
 const OTHERS: Rate = Rate(10, Duration::from_secs(1));
 /// A plugin that would have to wait longer hears so at once, as Discord would say it.
+const DOUBT: Duration = Duration::from_secs(30 * 60);
 const LONGEST: Duration = Duration::from_secs(120);
 /// The log is begun anew past this, and one before it is kept.
 const LOG: u64 = 1 << 20;
@@ -101,9 +102,14 @@ impl Inner {
         ["", route].iter().filter_map(|name| self.closed.get(*name)).max().map_or(Duration::ZERO, |until| *until - now)
     }
 
-    /// Takes in what Discord said about how much more it takes.
+    /// Takes in what Discord said: how much more it takes, and whether it doubts the account.
     fn heard(&mut self, route: &str, answer: &Value, now: Instant) {
         let number = |name: &str| answer["headers"][name].as_str().and_then(|v| v.parse::<f64>().ok()).filter(|n| n.is_finite());
+        if doubted(answer) {
+            // Going on by itself is the worst an account can do now
+            self.closed.insert(String::new(), now + DOUBT);
+            return;
+        }
         if answer["status"] == json!(429) {
             // Each time in a row twice as long, as going on just when it opens is what brought it here
             self.strikes += 1;
@@ -128,6 +134,16 @@ impl Inner {
 fn refusal(wait: Duration) -> Value {
     let secs = wait.as_secs().max(1);
     json!({ "status": 429, "ok": false, "headers": { "retry-after": secs.to_string() }, "text": json!({ "message": "Jisr holds this back: too much at once", "retry_after": secs }).to_string() })
+}
+
+/// Whether Discord asks who is there: a captcha, or to verify the account. Only the user can answer that, and nothing
+/// of it is answered here.
+pub fn doubted(answer: &Value) -> bool {
+    let text = || answer["text"].as_str().and_then(|text| serde_json::from_str::<Value>(text).ok()).unwrap_or_default();
+    match answer["status"].as_u64() {
+        Some(400 | 403) => { let said = text(); !said["captcha_key"].is_null() || said["code"] == json!(40002) }
+        _ => false,
+    }
 }
 
 /// The one that tries. However that ends, another may after it.
@@ -309,6 +325,15 @@ mod tests {
         assert_eq!(turn("a", 600), Some(0), "a rest gives all of it back");
         let waits: Vec<_> = (0..400).map_while(|_| turn("c", 900)).collect();
         assert!((120..130).contains(&waits.len()) && *waits.last().unwrap() <= 120 && turn("c", 900).is_none(), "and nobody waits forever: {}", waits.len());
+    }
+
+    #[test]
+    fn leaves_an_account_alone_that_discord_doubts() {
+        let (mut inner, now) = (Inner::default(), Instant::now());
+        inner.heard("r", &json!({ "status": 403, "headers": {}, "text": "{\"code\": 50013}" }), now);
+        assert!(inner.closed("r", now).is_zero(), "only a missing permission");
+        inner.heard("r", &json!({ "status": 400, "headers": {}, "text": "{\"captcha_key\": [\"captcha-required\"]}" }), now);
+        assert_eq!(inner.closed("GET /x ", now).as_secs(), 1800);
     }
 
     #[test]

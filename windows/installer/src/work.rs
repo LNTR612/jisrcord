@@ -98,7 +98,7 @@ pub fn has_phoenix(path: &Path) -> bool {
 pub fn installs() -> Vec<Install> {
     let local = folder("LOCALAPPDATA");
     let own = home().join("phoenix");
-    let mut all: Vec<_> = [(Kind::Phoenix, "DiscordPhoenix"), (Kind::Stable, "Discord"), (Kind::Ptb, "DiscordPTB"), (Kind::Canary, "DiscordCanary")]
+    let mut all: Vec<_> = [(Kind::Stable, "Discord"), (Kind::Phoenix, "DiscordPhoenix"), (Kind::Ptb, "DiscordPTB"), (Kind::Canary, "DiscordCanary")]
         .into_iter()
         .map(|(kind, name)| Install { kind, path: local.join(name) })
         .filter(|install| has_phoenix(&install.path))

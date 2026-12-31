@@ -138,7 +138,8 @@ fn start(args: Vec<String>) -> Result<i32> {
 }
 
 fn program(config: &config::Config, paths: &config::Paths) -> Result<PathBuf> {
-    if let Some(path) = &config.phoenix {
+    // The one that stands by itself gets too old, as nothing updates it. Then Jisr's own takes over
+    if let Some(path) = config.phoenix.as_ref().filter(|path| !os::alone(path)) {
         return Ok(os::chosen(path));
     }
     os::programs(paths)
@@ -249,6 +250,7 @@ async fn run(paths: config::Paths, args: Vec<String>) -> Result<i32> {
             loop {
                 if host.config.lock().unwrap().auto_update {
                     update::run(&host).await;
+                    phoenix::keep_new(&host).await;
                 }
                 tokio::time::sleep(Duration::from_secs(6 * 3600)).await;
             }

@@ -115,6 +115,16 @@ pub fn trust(pem: &str, _der: &[u8]) -> Result<Vec<u8>> {
 pub fn no_window(_command: &mut tokio::process::Command) {}
 
 /// Where Phoenix may be, best first.
+/// Whoever installed a Phoenix here updates it.
+pub fn alone(_program: &Path) -> bool {
+    false
+}
+
+/// Its folder has the version in its name.
+pub fn version(program: &Path) -> Option<String> {
+    program.canonicalize().ok()?.ancestors().find_map(|dir| dir.file_name()?.to_str().filter(|name| name.starts_with(|c: char| c.is_ascii_digit())).map(str::to_owned))
+}
+
 pub fn programs(paths: &Paths) -> Vec<PathBuf> {
     let home = PathBuf::from(std::env::var_os("HOME").unwrap_or_default());
     vec![

@@ -1,4 +1,4 @@
-import test from 'node:test'; import assert from 'node:assert/strict'; import crypto from 'node:crypto'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { start, until, windows, FILES, LOOKS, library } from './harness.mjs';
+import test from 'node:test'; import assert from 'node:assert/strict'; import crypto from 'node:crypto'; import zlib from 'node:zlib'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { start, until, windows, FILES, LOOKS, library } from './harness.mjs';
 const sha = b => crypto.createHash('sha256').update(b).digest('hex');
 test.describe('updates', { concurrency: 3 }, () => {
   test('Jisr and its plugins update from a GitHub release, and a damaged file is refused', async () => {
@@ -48,6 +48,17 @@ test.describe('updates', { concurrency: 3 }, () => {
   test('Discord comes back without the libraries plugins run in it', async () => {
     const j = await start({ installed: true, pages: true, crash: true, plugins: ['featherlight', 'no-track'] });
     try { const env = await until('last start', () => { const e = JSON.parse(fs.readFileSync(j.at('env.json'))); return !e.JISR_UI && e; }, 20000); const saved = JSON.parse(fs.readFileSync(j.at('config/jisr/config.json'))); assert.ok(saved.looks_off_for && saved.pages_off_for); assert.deepEqual((await j.panel('buttons', {})).natives, []); j.env.pid = env.pid; } finally { await j.stop(); }
+  });
+  test('a Phoenix nobody updates is, also when its program is gone', { skip: !windows }, async () => {
+    // A tar with one file, as Discord packs it
+    const other = await start({}), program = fs.readFileSync(JSON.parse(fs.readFileSync(other.at('config/jisr/config.json'))).phoenix); await other.stop(); const head = Buffer.alloc(512), put = (at, text) => head.write(text, at);
+    put(0, 'files/Discord.exe'); put(100, '0000755\0'); put(108, '0000000\0'); put(116, '0000000\0'); put(124, program.length.toString(8).padStart(11, '0') + '\0'); put(136, '00000000000\0'); put(148, '        '); put(156, '0'); put(257, 'ustar\0' + '00'); put(148, [...head].reduce((a, b) => a + b, 0).toString(8).padStart(6, '0') + '\0 ');
+    const pack = zlib.brotliCompressSync(Buffer.concat([head, program, Buffer.alloc((512 - program.length % 512) % 512 + 1024)]), { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 1 } }), latest = { full: { host_version: [9, 0, 7], package_sha256: sha(pack), url: 'https://stable.dl2.discordapp.net/distro/full.distro' } };
+    const j = await start({ installed: true, config: { phoenix: null }, prepare: at => { fs.mkdirSync(at('data/DiscordPhoenix/app'), { recursive: true }); fs.writeFileSync(at('data/DiscordPhoenix/app/Discord.exe'), program); fs.writeFileSync(at('data/DiscordPhoenix/app/discord_media_core.dll'), ''); fs.mkdirSync(at('data/jisr/phoenix/9.0.7'), { recursive: true }); fs.writeFileSync(at('data/jisr/phoenix/9.0.7/left.kef'), 'x'); fs.writeFileSync(at('data/jisr/phoenix/current.txt'), '9.0.7'); } });
+    try {
+      j.server.routes['GET /api/updates/distributions/phoenix/manifests/latest'] = () => [200, latest]; j.server.routes['GET /distro/full.distro'] = () => [200, pack, { 'content-type': 'application/octet-stream', 'content-length': pack.length }];
+      await j.panel('update', {}); await until('told', () => /Discord Phoenix 9\.0\.7/.test(fs.readFileSync(j.at('data/jisr/jisr.log'), 'utf8')) && fs.existsSync(j.at('data/jisr/phoenix/9.0.7/Discord.exe')), 9000); assert.ok(!fs.existsSync(j.at('data/jisr/phoenix/9.0.7/left.kef'))); await until('a restart is offered', async () => (await j.panel('state')).restart);
+    } finally { await j.stop(); }
   });
   test('where Discord crashed is written down', { skip: !windows && 'jisr.dll does this' }, async () => {
     const j = await start({ installed: true, fault: true });

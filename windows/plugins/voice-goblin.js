@@ -1,9 +1,9 @@
-// @version 1.1.0
-// @permissions gateway rest
+// @version 1.2.0
+// @permissions gateway
 const listed = jisr.storage.get("listed") ?? {}; // user -> name
 const places = new Map(); // user -> { guild, channel }, for those on the list
 const dms = new Map();
-const warned = new Set(); // people whose DM wouldn't open
+const warned = new Set(); // people there is no DM with
 let queue = Promise.resolve();
 const ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7v5l-2 3v1h18v-1l-2-3V9a7 7 0 0 0-7-7Z"/><path d="M9 20h6a3 3 0 0 1-6 0Z"/></svg>`;
 
@@ -17,15 +17,11 @@ const save = () => jisr.storage.set("listed", listed);
 const safe = (text) => String(text).replace(/[\\*_~`|<>[\]()#@:]/g, "\\$&");
 const TITLE = { join: (n) => `🟢 ${n} joined voice`, move: (n) => `🔁 ${n} switched channels`, leave: (n) => `🔴 ${n} left voice` };
 
-// Opens the DM if there is none. Nothing is sent to the other person
-async function dmWith(user) {
+// Only a DM that is there already. Opening them by itself, one after another, is what spam does, and Discord flags it
+function dmWith(user) {
   if (dms.has(user)) return dms.get(user);
-  let id = jisr.state.dms().find((c) => c.type === 1 && (c.recipient_ids ?? c.recipients?.map((r) => r.id) ?? []).includes(user))?.id;
-  if (!id) {
-    const res = await jisr.rest.post("/users/@me/channels", { recipients: [user] });
-    if (res.status === 200) id = res.json()?.id;
-    if (!id) throw new Error(`open DM: HTTP ${res.status}`);
-  }
+  const id = jisr.state.dms().find((c) => c.type === 1 && (c.recipient_ids ?? c.recipients?.map((r) => r.id) ?? []).includes(user))?.id;
+  if (!id) throw new Error("no DM with them yet");
   dms.set(user, id);
   return id;
 }
@@ -36,7 +32,7 @@ async function whisper(user, content, url) {
   try {
     const id = String((BigInt(Date.now()) - 1420070400000n) << 22n);
     const message = {
-      id, nonce: id, channel_id: await dmWith(user), content, type: 0, flags: 64,
+      id, nonce: id, channel_id: dmWith(user), content, type: 0, flags: 64,
       author: { id: "0", username: "Voice Goblin", global_name: "Voice Goblin", discriminator: "0000", avatar: null, bot: true, public_flags: 0 },
       timestamp: new Date().toISOString(), edited_timestamp: null, tts: false, mention_everyone: false, pinned: false,
       mentions: [], mention_roles: [], attachments: [], embeds: [], components: [],
@@ -45,10 +41,9 @@ async function whisper(user, content, url) {
     // Style 5 is a link: it opens the channel and doesn't join it
     jisr.emit("MESSAGE_UPDATE", { ...message, components: [{ type: 1, components: [{ type: 2, style: 5, label: "Go to channel", url }] }] });
   } catch (err) {
-    console.warn(err);
     if (warned.has(user)) return;
     warned.add(user);
-    jisr.toast(`Couldn't open the DM with ${nameOf(user)}, you'll only get notifications`);
+    jisr.toast(`You have no DM with ${nameOf(user)} yet, so you'll only get notifications`);
   }
 }
 

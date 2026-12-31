@@ -357,6 +357,8 @@ pub struct Host {
     refusals: Mutex<VecDeque<Value>>,
     /// How fast plugins may act for the account.
     pub pace: crate::pace::Pace,
+    /// A newer Discord Phoenix was downloaded and starts with the next launch.
+    pub fresh_phoenix: std::sync::atomic::AtomicBool,
     /// The file of deleted messages, while a plugin has it open.
     saved: Mutex<Option<crate::saved::Saved>>,
     /// The databases of running plugins.
@@ -388,6 +390,7 @@ impl Host {
         let (tx, rx) = mpsc::channel();
         let host = Arc::new(Self {
             pace: crate::pace::Pace::new(paths.data.join("sent.log")),
+            fresh_phoenix: std::sync::atomic::AtomicBool::new(false),
             paths,
             config: Mutex::new(config),
             hub,
@@ -851,13 +854,14 @@ impl Host {
     /// Discord is about to start.
     pub fn begin(&self) {
         let now = self.as_it_is();
+        self.fresh_phoenix.store(false, Ordering::Relaxed);
         *self.began.lock().unwrap() = Some(now);
     }
 
     /// Whether something changed since that only starting Discord again applies.
     pub fn needs_restart(&self) -> bool {
         let now = self.as_it_is();
-        self.began.lock().unwrap().as_ref().is_some_and(|then| {
+        self.fresh_phoenix.load(Ordering::Relaxed) || self.began.lock().unwrap().as_ref().is_some_and(|then| {
             now.plugins != then.plugins || now.stereo != then.stereo || now.files != then.files
         })
     }
@@ -2095,6 +2099,9 @@ impl Bridge {
                     // "0" is before READY said who it is
                     let ask = || if me == "0" || host.hub.me() == me { host.hub.rest(&method, &path, body.clone()).map(Some) } else { Ok(None) };
                     let answer = host.pace.ask(&who, &method, &path, ask).await?;
+                    if crate::pace::doubted(&answer) {
+                        host.toast("Jisr", "ديسكورد طلب تأكيد من حسابك، فوقفت طلبات البلوقنات نص ساعة. إذا طلع لك شي في ديسكورد، كمّله بنفسك.");
+                    }
                     if let (true, Some(text)) = (settings && answer["ok"] == json!(true), answer["text"].as_str()) {
                         host.hub.of(&whose, |state| state.asked_settings(text));
                     }
